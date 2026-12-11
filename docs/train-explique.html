@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>train.py ligne par ligne</title>
+<meta name="claude:search" content="A long explainer page that walks through a Python training script for a leaf disease classifier, function by function and line by line, written for a beginner. It opens on a deep green band with the validation accuracy, an accuracy-per-epoch bar chart and the program's steps, then long sections with highlighted code. Similar to a commented code walkthrough or a study guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1611);--ink:light-dark(#14211a,#e4efe7);--mute:light-dark(#4f6157,#9db3a5);
+--leaf:#0f2a1c;--leaf2:#17402b;--mint:#7ad68a;--rust:#e8743b;
+--code:light-dark(#f2f6f3,#0a120e);--line:light-dark(#dbe5de,#22352a);--soft:light-dark(#eaf5ec,#132219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--leaf);color:#eef7f0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.01em}
+h1 code{font:inherit;background:none;padding:0;color:var(--mint)}
+.lead{color:#c3d8c9;max-width:58ch;margin:0 0 26px}
+.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.big b{font-size:clamp(56px,9vw,96px);line-height:1;color:var(--mint);font-weight:800}
+.big span{color:#c3d8c9;max-width:22ch}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.figs li{border-top:2px solid var(--leaf2);padding-top:8px}
+.figs b{display:block;font-size:24px;line-height:1.1}
+.figs span{font-size:14px;color:#a9c2b0}
+.hero code{background:var(--leaf2);color:#dff3e4}
+.chart{margin:0;background:var(--leaf2);border-radius:14px;padding:20px 20px 14px}
+.chart h2{all:unset;display:block;font-weight:600;margin-bottom:4px;font-size:17px}
+.chart p{margin:0 0 14px;font-size:14px;color:#a9c2b0}
+.bars{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;align-items:end;height:190px}
+.bar{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.bar i{display:block;background:var(--mint);border-radius:4px 4px 0 0;opacity:.55}
+.bar:last-child i{opacity:1}
+.bar small{font-size:12px;color:#c3d8c9;margin-bottom:4px;white-space:nowrap}
+.axis{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;font-size:12px;color:#a9c2b0;text-align:center;margin-top:6px}
+.val{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:#eef7f0}
+.val i{width:22px;height:4px;background:var(--rust);border-radius:2px}
+.steps{background:var(--soft)}
+.steps h2{margin:0 0 16px;font-size:22px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.flow li{background:var(--bg);border-radius:10px;padding:12px 14px;counter-increment:s;line-height:1.35}
+.flow li::before{content:counter(s);display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--leaf);color:#fff;font-size:13px;font-weight:600;margin-right:8px}
+.flow code{font-weight:600}
+.flow span{display:block;font-size:14px;color:var(--mute);margin-top:4px}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;background:var(--soft)}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--leaf);color:#fff;outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+main .wrap{max-width:860px}
+h2{font-size:clamp(26px,3.4vw,34px);line-height:1.1;margin:64px 0 16px;padding-top:18px;border-top:3px solid var(--leaf)}
+:root[data-theme=dark] h2{border-color:var(--mint)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) h2{border-color:var(--mint)}}
+main h2:first-child{margin-top:0}
+h3{font-size:21px;margin:36px 0 10px}
+h4{font-size:18px;margin:26px 0 8px}
+p,li{max-width:70ch}
+a{color:inherit;text-decoration-color:var(--mint);text-underline-offset:3px}
+code{font:0.88em/1.5 "JetBrains Mono",ui-monospace,monospace;background:var(--code);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+.hl{position:relative;background:var(--code);border-radius:10px;margin:14px 0 18px;border:1px solid var(--line)}
+.hl pre{margin:0;padding:14px 16px;font:14px/1.55 "JetBrains Mono",ui-monospace,monospace}
+.hl pre code{background:none;padding:0;font:inherit;overflow-wrap:normal}
+pre:not(.hl pre){background:var(--code);border-radius:10px;padding:14px 16px;font:14px/1.55 "JetBrains Mono",monospace;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+.copy{position:absolute;top:6px;right:6px;font:600 13px "Hanken Grotesk",sans-serif;border:0;border-radius:6px;padding:6px 10px;min-height:32px;background:var(--leaf);color:#fff;cursor:pointer;opacity:.85}
+.copy:focus-visible{outline:2px solid var(--rust);outline-offset:2px}
+blockquote{margin:16px 0;padding:10px 16px;border-left:4px solid var(--rust);background:var(--soft);border-radius:0 8px 8px 0}
+blockquote p{margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0 18px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td code,th code{white-space:nowrap}
+.scroll{margin:0 -2px}
+strong{font-weight:800}
+hr{border:0;margin:0}
+footer{background:var(--leaf);color:#c3d8c9;font-size:14px;margin-top:72px}
+@media(max-width:600px){body{font-size:16px}table{font-size:13px}}
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000;  padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000;  padding-left: 5px; padding-right: 5px; }
+.hl .hll {  }
+.hl {  }
+.hl .c { color: #60A0B0; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #007020; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #007020 } /* Comment.Preproc */
+.hl .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.hl .cs { color: #60A0B0;  } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #F00 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #00A000 } /* Generic.Inserted */
+.hl .go { color: #888 } /* Generic.Output */
+.hl .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #007020 } /* Keyword.Pseudo */
+.hl .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #902000 } /* Keyword.Type */
+.hl .m { color: #40A070 } /* Literal.Number */
+.hl .s { color: #4070A0 } /* Literal.String */
+.hl .na { color: #4070A0 } /* Name.Attribute */
+.hl .nb { color: #007020 } /* Name.Builtin */
+.hl .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.hl .no { color: #60ADD5 } /* Name.Constant */
+.hl .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.hl .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #007020 } /* Name.Exception */
+.hl .nf { color: #06287E } /* Name.Function */
+.hl .nl { color: #002070; font-weight: bold } /* Name.Label */
+.hl .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #BB60D5 } /* Name.Variable */
+.hl .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #40A070 } /* Literal.Number.Bin */
+.hl .mf { color: #40A070 } /* Literal.Number.Float */
+.hl .mh { color: #40A070 } /* Literal.Number.Hex */
+.hl .mi { color: #40A070 } /* Literal.Number.Integer */
+.hl .mo { color: #40A070 } /* Literal.Number.Oct */
+.hl .sa { color: #4070A0 } /* Literal.String.Affix */
+.hl .sb { color: #4070A0 } /* Literal.String.Backtick */
+.hl .sc { color: #4070A0 } /* Literal.String.Char */
+.hl .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.hl .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #4070A0 } /* Literal.String.Double */
+.hl .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.hl .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.hl .sx { color: #C65D09 } /* Literal.String.Other */
+.hl .sr { color: #235388 } /* Literal.String.Regex */
+.hl .s1 { color: #4070A0 } /* Literal.String.Single */
+.hl .ss { color: #517918 } /* Literal.String.Symbol */
+.hl .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #06287E } /* Name.Function.Magic */
+.hl .vc { color: #BB60D5 } /* Name.Variable.Class */
+.hl .vg { color: #BB60D5 } /* Name.Variable.Global */
+.hl .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.hl .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.hl .il { color: #40A070 } /* Literal.Number.Integer.Long */
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681;  padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681;  padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3;  padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3;  padding-left: 5px; padding-right: 5px; }
+:root[data-theme=dark] .hl .hll {  }
+:root[data-theme=dark] .hl {  color: #E6EDF3 }
+:root[data-theme=dark] .hl .c { color: #8B949E; font-style: italic } /* Comment */
+:root[data-theme=dark] .hl .err { color: #F85149 } /* Error */
+:root[data-theme=dark] .hl .esc { color: #E6EDF3 } /* Escape */
+:root[data-theme=dark] .hl .g { color: #E6EDF3 } /* Generic */
+:root[data-theme=dark] .hl .k { color: #FF7B72 } /* Keyword */
+:root[data-theme=dark] .hl .l { color: #A5D6FF } /* Literal */
+:root[data-theme=dark] .hl .n { color: #E6EDF3 } /* Name */
+:root[data-theme=dark] .hl .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root[data-theme=dark] .hl .x { color: #E6EDF3 } /* Other */
+:root[data-theme=dark] .hl .p { color: #E6EDF3 } /* Punctuation */
+:root[data-theme=dark] .hl .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root[data-theme=dark] .hl .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root[data-theme=dark] .hl .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root[data-theme=dark] .hl .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root[data-theme=dark] .hl .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root[data-theme=dark] .hl .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root[data-theme=dark] .hl .gd { color: #FFA198;  } /* Generic.Deleted */
+:root[data-theme=dark] .hl .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root[data-theme=dark] .hl .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme=dark] .hl .gr { color: #FFA198 } /* Generic.Error */
+:root[data-theme=dark] .hl .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root[data-theme=dark] .hl .gi { color: #56D364;  } /* Generic.Inserted */
+:root[data-theme=dark] .hl .go { color: #8B949E } /* Generic.Output */
+:root[data-theme=dark] .hl .gp { color: #8B949E } /* Generic.Prompt */
+:root[data-theme=dark] .hl .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root[data-theme=dark] .hl .gu { color: #79C0FF } /* Generic.Subheading */
+:root[data-theme=dark] .hl .gt { color: #FF7B72 } /* Generic.Traceback */
+:root[data-theme=dark] .hl .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root[data-theme=dark] .hl .kc { color: #79C0FF } /* Keyword.Constant */
+:root[data-theme=dark] .hl .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root[data-theme=dark] .hl .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root[data-theme=dark] .hl .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root[data-theme=dark] .hl .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root[data-theme=dark] .hl .kt { color: #FF7B72 } /* Keyword.Type */
+:root[data-theme=dark] .hl .ld { color: #79C0FF } /* Literal.Date */
+:root[data-theme=dark] .hl .m { color: #A5D6FF } /* Literal.Number */
+:root[data-theme=dark] .hl .s { color: #A5D6FF } /* Literal.String */
+:root[data-theme=dark] .hl .na { color: #E6EDF3 } /* Name.Attribute */
+:root[data-theme=dark] .hl .nb { color: #E6EDF3 } /* Name.Builtin */
+:root[data-theme=dark] .hl .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root[data-theme=dark] .hl .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root[data-theme=dark] .hl .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root[data-theme=dark] .hl .ni { color: #FFA657 } /* Name.Entity */
+:root[data-theme=dark] .hl .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root[data-theme=dark] .hl .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root[data-theme=dark] .hl .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root[data-theme=dark] .hl .nn { color: #FF7B72 } /* Name.Namespace */
+:root[data-theme=dark] .hl .nx { color: #E6EDF3 } /* Name.Other */
+:root[data-theme=dark] .hl .py { color: #79C0FF } /* Name.Property */
+:root[data-theme=dark] .hl .nt { color: #7EE787 } /* Name.Tag */
+:root[data-theme=dark] .hl .nv { color: #79C0FF } /* Name.Variable */
+:root[data-theme=dark] .hl .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root[data-theme=dark] .hl .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root[data-theme=dark] .hl .w { color: #6E7681 } /* Text.Whitespace */
+:root[data-theme=dark] .hl .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root[data-theme=dark] .hl .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root[data-theme=dark] .hl .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root[data-theme=dark] .hl .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root[data-theme=dark] .hl .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root[data-theme=dark] .hl .sa { color: #79C0FF } /* Literal.String.Affix */
+:root[data-theme=dark] .hl .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root[data-theme=dark] .hl .sc { color: #A5D6FF } /* Literal.String.Char */
+:root[data-theme=dark] .hl .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root[data-theme=dark] .hl .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root[data-theme=dark] .hl .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root[data-theme=dark] .hl .se { color: #79C0FF } /* Literal.String.Escape */
+:root[data-theme=dark] .hl .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root[data-theme=dark] .hl .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root[data-theme=dark] .hl .sx { color: #A5D6FF } /* Literal.String.Other */
+:root[data-theme=dark] .hl .sr { color: #79C0FF } /* Literal.String.Regex */
+:root[data-theme=dark] .hl .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root[data-theme=dark] .hl .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root[data-theme=dark] .hl .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root[data-theme=dark] .hl .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root[data-theme=dark] .hl .vc { color: #79C0FF } /* Name.Variable.Class */
+:root[data-theme=dark] .hl .vg { color: #79C0FF } /* Name.Variable.Global */
+:root[data-theme=dark] .hl .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root[data-theme=dark] .hl .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root[data-theme=dark] .hl .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+@media (prefers-color-scheme: dark){pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681;  padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681;  padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3;  padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3;  padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme=light]) .hl .hll {  }
+:root:not([data-theme=light]) .hl {  color: #E6EDF3 }
+:root:not([data-theme=light]) .hl .c { color: #8B949E; font-style: italic } /* Comment */
+:root:not([data-theme=light]) .hl .err { color: #F85149 } /* Error */
+:root:not([data-theme=light]) .hl .esc { color: #E6EDF3 } /* Escape */
+:root:not([data-theme=light]) .hl .g { color: #E6EDF3 } /* Generic */
+:root:not([data-theme=light]) .hl .k { color: #FF7B72 } /* Keyword */
+:root:not([data-theme=light]) .hl .l { color: #A5D6FF } /* Literal */
+:root:not([data-theme=light]) .hl .n { color: #E6EDF3 } /* Name */
+:root:not([data-theme=light]) .hl .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root:not([data-theme=light]) .hl .x { color: #E6EDF3 } /* Other */
+:root:not([data-theme=light]) .hl .p { color: #E6EDF3 } /* Punctuation */
+:root:not([data-theme=light]) .hl .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root:not([data-theme=light]) .hl .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root:not([data-theme=light]) .hl .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root:not([data-theme=light]) .hl .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root:not([data-theme=light]) .hl .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root:not([data-theme=light]) .hl .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root:not([data-theme=light]) .hl .gd { color: #FFA198;  } /* Generic.Deleted */
+:root:not([data-theme=light]) .hl .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root:not([data-theme=light]) .hl .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme=light]) .hl .gr { color: #FFA198 } /* Generic.Error */
+:root:not([data-theme=light]) .hl .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root:not([data-theme=light]) .hl .gi { color: #56D364;  } /* Generic.Inserted */
+:root:not([data-theme=light]) .hl .go { color: #8B949E } /* Generic.Output */
+:root:not([data-theme=light]) .hl .gp { color: #8B949E } /* Generic.Prompt */
+:root:not([data-theme=light]) .hl .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme=light]) .hl .gu { color: #79C0FF } /* Generic.Subheading */
+:root:not([data-theme=light]) .hl .gt { color: #FF7B72 } /* Generic.Traceback */
+:root:not([data-theme=light]) .hl .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root:not([data-theme=light]) .hl .kc { color: #79C0FF } /* Keyword.Constant */
+:root:not([data-theme=light]) .hl .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root:not([data-theme=light]) .hl .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root:not([data-theme=light]) .hl .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root:not([data-theme=light]) .hl .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root:not([data-theme=light]) .hl .kt { color: #FF7B72 } /* Keyword.Type */
+:root:not([data-theme=light]) .hl .ld { color: #79C0FF } /* Literal.Date */
+:root:not([data-theme=light]) .hl .m { color: #A5D6FF } /* Literal.Number */
+:root:not([data-theme=light]) .hl .s { color: #A5D6FF } /* Literal.String */
+:root:not([data-theme=light]) .hl .na { color: #E6EDF3 } /* Name.Attribute */
+:root:not([data-theme=light]) .hl .nb { color: #E6EDF3 } /* Name.Builtin */
+:root:not([data-theme=light]) .hl .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root:not([data-theme=light]) .hl .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root:not([data-theme=light]) .hl .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root:not([data-theme=light]) .hl .ni { color: #FFA657 } /* Name.Entity */
+:root:not([data-theme=light]) .hl .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root:not([data-theme=light]) .hl .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root:not([data-theme=light]) .hl .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root:not([data-theme=light]) .hl .nn { color: #FF7B72 } /* Name.Namespace */
+:root:not([data-theme=light]) .hl .nx { color: #E6EDF3 } /* Name.Other */
+:root:not([data-theme=light]) .hl .py { color: #79C0FF } /* Name.Property */
+:root:not([data-theme=light]) .hl .nt { color: #7EE787 } /* Name.Tag */
+:root:not([data-theme=light]) .hl .nv { color: #79C0FF } /* Name.Variable */
+:root:not([data-theme=light]) .hl .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root:not([data-theme=light]) .hl .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root:not([data-theme=light]) .hl .w { color: #6E7681 } /* Text.Whitespace */
+:root:not([data-theme=light]) .hl .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root:not([data-theme=light]) .hl .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root:not([data-theme=light]) .hl .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root:not([data-theme=light]) .hl .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root:not([data-theme=light]) .hl .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root:not([data-theme=light]) .hl .sa { color: #79C0FF } /* Literal.String.Affix */
+:root:not([data-theme=light]) .hl .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root:not([data-theme=light]) .hl .sc { color: #A5D6FF } /* Literal.String.Char */
+:root:not([data-theme=light]) .hl .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root:not([data-theme=light]) .hl .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root:not([data-theme=light]) .hl .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root:not([data-theme=light]) .hl .se { color: #79C0FF } /* Literal.String.Escape */
+:root:not([data-theme=light]) .hl .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root:not([data-theme=light]) .hl .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root:not([data-theme=light]) .hl .sx { color: #A5D6FF } /* Literal.String.Other */
+:root:not([data-theme=light]) .hl .sr { color: #79C0FF } /* Literal.String.Regex */
+:root:not([data-theme=light]) .hl .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root:not([data-theme=light]) .hl .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root:not([data-theme=light]) .hl .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root:not([data-theme=light]) .hl .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root:not([data-theme=light]) .hl .vc { color: #79C0FF } /* Name.Variable.Class */
+:root:not([data-theme=light]) .hl .vg { color: #79C0FF } /* Name.Variable.Global */
+:root:not([data-theme=light]) .hl .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root:not([data-theme=light]) .hl .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root:not([data-theme=light]) .hl .il { color: #A5D6FF } /* Literal.Number.Integer.Long */}
+</style>
+</head>
+<body>
+<header class="band hero">
+<div class="wrap">
+<div>
+<h1><code>train.py</code>, ligne par ligne</h1>
+<p class="lead">Tout ce qui a été fait sur la branche <code>feat-5-balance-augmentation</code>, puis chaque fonction du programme expliquée dans l'ordre où <code>main()</code> l'appelle, pour un débutant en Python.</p>
+<div class="big"><b>96,81 %</b><span>de bonnes réponses sur 1444 feuilles jamais vues (le sujet exige plus de 90 %)</span></div>
+<ul class="figs">
+<li><b>10 496</b><span>images de train, 1312 par classe</span></li>
+<li><b>4 min 27</b><span>d'entraînement sur processeur</span></li>
+<li><b>49</b><span>tests, tous verts</span></li>
+</ul>
+</div>
+<figure class="chart" aria-label="Précision sur le train à chaque epoch">
+<h2>Le modèle apprend, epoch après epoch</h2>
+<p>Précision sur les images de train à la fin de chaque passage</p>
+<div class="bars" id="bars"></div>
+<div class="axis" id="axis"></div>
+<div class="val"><i></i>Validation à la fin : 96,8 %</div>
+</figure>
+</div>
+</header>
+
+<section class="band steps">
+<div class="wrap">
+<h2 style="border:0;padding:0;margin:0 0 16px">Ce que fait <code>./train.py leaves/images</code></h2>
+<ol class="flow">
+<li><code>check_output_dir</code><span>le dossier de sortie ne touche pas le dataset</span></li>
+<li><code>load_dataset</code><span>7221 photos valides, 8 classes</span></li>
+<li><code>split_dataset</code><span>80 % train, 20 % validation, par classe</span></li>
+<li><code>check_no_leak</code><span>aucune feuille des deux côtés</span></li>
+<li><code>check_val_size</code><span>au moins 100 images en validation</span></li>
+<li><code>save_split</code><span>écrit validation.csv, la preuve</span></li>
+<li><code>balance_train</code><span>crée 4719 variantes : 1312 images par classe</span></li>
+<li><code>load_arrays</code><span>fichiers vers tableaux de nombres</span></li>
+<li><code>train_model</code><span>le réseau apprend pendant 10 epochs</span></li>
+<li><code>evaluate_model</code><span>note finale sur la validation</span></li>
+<li><code>save_learnings</code><span>leaffliction.zip</span></li>
+</ol>
+</div>
+</section>
+
+<nav class="scroll" aria-label="Sections"><a href="#1-récap--ce-qui-a-été-fait">Récap</a><a href="#2-vue-densemble-du-programme">Vue d&#x27;ensemble du programme</a><a href="#3-le-haut-du-fichier--imports-constantes-sample">Le haut du fichier</a><a href="#4-main--le-chef-dorchestre">main()</a><a href="#5-parse_args--lire-la-ligne-de-commande">parse_args()</a><a href="#6-check_output_dir--le-garde-fou">check_output_dir()</a><a href="#7-load_dataset--trouver-les-images">load_dataset()</a><a href="#8-split_dataset--séparer-train-et-validation">split_dataset()</a><a href="#9-check_no_leak--empêcher-la-triche">check_no_leak()</a><a href="#10-check_val_size-et-save_split">check_val_size() et save_split()</a><a href="#11-balance_train--équilibrer-les-classes">balance_train()</a><a href="#12-print_split_summary--le-tableau">print_split_summary()</a><a href="#13-load_arrays--des-fichiers-aux-nombres">load_arrays()</a><a href="#14-train_model-et-build_model--le-réseau-de-neurones">train_model() et build_model()</a><a href="#15-evaluate_model--la-note-finale">evaluate_model()</a><a href="#16-save_learnings--le-zip">save_learnings()</a><a href="#17-les-tests">Les tests</a><a href="#18-glossaire-python">Glossaire Python</a><a href="#19-ce-quil-reste-à-faire">Ce qu&#x27;il reste à faire</a></nav>
+
+<main class="band">
+<div class="wrap">
+<h2 id="1-récap--ce-qui-a-été-fait">1. Récap : ce qui a été fait</h2>
+<h3 id="le-but-de-trainpy-sujet-partie-4">Le but de <code>train.py</code> (sujet, partie 4)</h3>
+<blockquote>
+<p><em>« write a program named train that takes as parameter a directory and fetches images in its subdirectories. It must then increase/modify those images in order to learn the characteristics of the diseases specified in the leaf. Those learnings must be saved and returned in a .zip that also includes your increased/modified images. »</em></p>
+<p><em>« You have to separate your data set in two parts, one for Training and one for Validation. The predictions of your validation set must also have an accuracy above 90% […] with a minimum of 100 images in the validation set. »</em></p>
+</blockquote>
+<h3 id="ce-qui-existait-avant-branches-feat-3-et-feat-4">Ce qui existait avant (branches <code>feat-3</code> et <code>feat-4</code>)</h3>
+<ul>
+<li>Charger le dataset, vérifier les images, découper en train / validation, détecter les fuites, écrire <code>validation.csv</code>.</li>
+</ul>
+<h3 id="ce-qui-a-été-ajouté-branche-feat-5-balance-augmentation">Ce qui a été ajouté (branche <code>feat-5-balance-augmentation</code>)</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Étape</th>
+<th>Fonctions</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sécurité</td>
+<td><code>check_output_dir</code></td>
+<td>Interdit d'écrire (et donc de supprimer) dans le dataset</td>
+</tr>
+<tr>
+<td>Équilibrage</td>
+<td><code>variants_per_image</code>, <code>augment_image</code>, <code>balance_train</code></td>
+<td>Crée des variantes des images des petites classes pour que toutes les classes aient autant d'images de train</td>
+</tr>
+<tr>
+<td>Chargement</td>
+<td><code>load_arrays</code></td>
+<td>Transforme les fichiers images en tableaux de nombres</td>
+</tr>
+<tr>
+<td>Modèle</td>
+<td><code>build_model</code>, <code>train_model</code></td>
+<td>Construit et entraîne un réseau de neurones convolutif (CNN)</td>
+</tr>
+<tr>
+<td>Évaluation</td>
+<td><code>evaluate_model</code></td>
+<td>Mesure la précision sur la validation, prévient si &lt; 90 %</td>
+</tr>
+<tr>
+<td>Sauvegarde</td>
+<td><code>save_learnings</code></td>
+<td>Crée <code>leaffliction.zip</code> (modèle + classes + validation + images augmentées)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Autres changements :</p>
+<ul>
+<li><strong><code>--img-size</code> supprimée</strong> : elle n'était jamais utilisée, et une taille différente entre <code>train</code> et <code>predict</code> aurait faussé les prédictions sans aucune erreur visible. La taille est fixée une seule fois dans <code>preprocess.py</code> (<code>IMG_SIZE</code>).</li>
+<li><strong><code>MODEL_FILE = "model.keras"</code></strong> ajoutée dans <code>preprocess.py</code>, à côté de <code>CLASSES_FILE</code>, car <code>predict</code> en aura besoin aussi.</li>
+<li><strong><code>.gitignore</code></strong> : ajout de <code>validation.csv</code> (fichier généré).</li>
+<li><strong>Tests</strong> : <a target="_blank" rel="noopener" href="https://github.com/wmonacho/Leaffliction/blob/feat-5-balance-augmentation/tests/test_balance.py"><code>tests/test_balance.py</code></a> et <a target="_blank" rel="noopener" href="https://github.com/wmonacho/Leaffliction/blob/feat-5-balance-augmentation/tests/test_model.py"><code>tests/test_model.py</code></a>, <strong>49 tests au total, tous verts</strong>.</li>
+</ul>
+<h3 id="résultat-sur-le-vrai-dataset">Résultat sur le vrai dataset</h3>
+<p>Commande lancée : <code>./code/train.py leaves/images</code> (10 epochs, graine 42), sur processeur, sans GPU.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Mesure</th>
+<th>Valeur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Précision sur la validation</strong></td>
+<td><strong>96,81 %</strong> sur 1444 images (exigé : &gt; 90 % sur ≥ 100 images) ✅</td>
+</tr>
+<tr>
+<td>Précision sur le train (dernière epoch)</td>
+<td>98,08 %</td>
+</tr>
+<tr>
+<td>Durée totale</td>
+<td>4 min 27 s (environ 22 s par epoch)</td>
+</tr>
+<tr>
+<td>Mémoire maximale</td>
+<td>environ 7 Go</td>
+</tr>
+<tr>
+<td>Taille du zip</td>
+<td>91 Mo, 4722 fichiers (modèle + classes + validation + 4719 images créées)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Progression de la précision sur le train, epoch par epoch :</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Epoch</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+<th>8</th>
+<th>9</th>
+<th>10</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Précision</td>
+<td>66,6 %</td>
+<td>86,0 %</td>
+<td>92,0 %</td>
+<td>93,9 %</td>
+<td>95,5 %</td>
+<td>96,2 %</td>
+<td>97,1 %</td>
+<td>96,8 %</td>
+<td>97,9 %</td>
+<td>98,1 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>L'écart entre train (98,1 %) et validation (96,8 %) est faible : le modèle a <strong>compris</strong> les maladies au lieu d'apprendre les images par cœur.</p>
+<hr />
+<h2 id="2-vue-densemble-du-programme">2. Vue d'ensemble du programme</h2>
+<h3 id="la-commande">La commande</h3>
+<div class="hl"><pre><span></span><code>./code/train.py<span class="w"> </span>leaves/images
+</code></pre></div>
+
+<h3 id="ce-qui-se-passe-dans-lordre">Ce qui se passe, dans l'ordre</h3>
+<div class="hl"><pre><span></span><code>leaves/images/  (7221 photos, 8 classes)
+      │
+      ▼
+ 1. check_output_dir    le dossier de sortie est-il sûr ?
+ 2. load_dataset        liste toutes les images valides
+ 3. split_dataset       80 % train (5777) / 20 % validation (1444)
+ 4. check_no_leak       aucune feuille des deux côtés ?
+ 5. check_val_size      au moins 100 images en validation ?
+ 6. save_split          écrit validation.csv
+ 7. balance_train       train équilibré : 1312 images × 8 classes = 10496
+ 8. load_arrays         images → tableaux de nombres
+ 9. train_model         le réseau apprend (10 passages = 10 epochs)
+10. evaluate_model      précision sur la validation (doit être &gt; 90 %)
+11. save_learnings      leaffliction.zip
+</code></pre></div>
+
+<h3 id="les-mots-à-connaître">Les mots à connaître</h3>
+<ul>
+<li><strong>Classe</strong> : une catégorie à reconnaître (ex. <code>Apple_rust</code>). Chaque sous-dossier du dataset est une classe.</li>
+<li><strong>Label</strong> : le <em>numéro</em> d'une classe (ex. <code>Apple_rust</code> → <code>2</code>). Le réseau travaille avec des numéros, pas des noms.</li>
+<li><strong>Train</strong> (entraînement) : les images que le modèle <strong>voit pour apprendre</strong>.</li>
+<li><strong>Validation</strong> : des images <strong>mises de côté</strong>, que le modèle ne voit jamais pendant l'apprentissage. On s'en sert à la fin pour vérifier qu'il sait reconnaître des feuilles <strong>nouvelles</strong>. C'est comme un examen avec des exercices que l'élève n'a jamais vus.</li>
+<li><strong>Epoch</strong> : un passage complet sur toutes les images de train.</li>
+<li><strong>Augmentation</strong> : créer de nouvelles images en modifiant les existantes (retourner, tourner, contraster…).</li>
+</ul>
+<hr />
+<h2 id="3-le-haut-du-fichier--imports-constantes-sample">3. Le haut du fichier : imports, constantes, <code>Sample</code></h2>
+<h3 id="la-première-ligne">La première ligne</h3>
+<div class="hl"><pre><span></span><code><span class="ch">#!/usr/bin/env python3</span>
+</code></pre></div>
+
+<ul>
+<li>C'est le <strong>shebang</strong>. Il dit au système : « exécute ce fichier avec <code>python3</code> ».</li>
+<li>Grâce à lui, on peut lancer <code>./train.py</code> directement (le fichier doit être exécutable : <code>chmod +x</code>) au lieu de <code>python3 train.py</code>.</li>
+</ul>
+<h3 id="les-imports-de-la-bibliothèque-standard">Les imports de la bibliothèque standard</h3>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">zipfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">NamedTuple</span>
+</code></pre></div>
+
+<p><code>import x</code> charge un <strong>module</strong> (un fichier de code réutilisable) pour pouvoir utiliser ses fonctions avec <code>x.fonction()</code>. Ceux-ci sont fournis avec Python, pas besoin de les installer :</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Ce qu'on en utilise</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>os</code></td>
+<td>manipuler les chemins (<code>os.path.join</code>), lister des dossiers (<code>os.listdir</code>, <code>os.walk</code>)</td>
+</tr>
+<tr>
+<td><code>sys</code></td>
+<td>la sortie d'erreur (<code>sys.stderr</code>), quitter (<code>sys.exit</code>)</td>
+</tr>
+<tr>
+<td><code>csv</code></td>
+<td>écrire <code>validation.csv</code></td>
+</tr>
+<tr>
+<td><code>argparse</code></td>
+<td>lire les options de la ligne de commande</td>
+</tr>
+<tr>
+<td><code>random</code></td>
+<td>le hasard (mélanger, tirer au sort)</td>
+</tr>
+<tr>
+<td><code>shutil</code></td>
+<td>supprimer un dossier entier (<code>shutil.rmtree</code>)</td>
+</tr>
+<tr>
+<td><code>tempfile</code></td>
+<td>créer un dossier temporaire qui s'efface tout seul</td>
+</tr>
+<tr>
+<td><code>zipfile</code></td>
+<td>créer le <code>.zip</code></td>
+</tr>
+<tr>
+<td><code>Counter</code></td>
+<td>compter des éléments (combien d'images par classe)</td>
+</tr>
+<tr>
+<td><code>NamedTuple</code></td>
+<td>créer la classe <code>Sample</code></td>
+</tr>
+<tr>
+<td><code>TYPE_CHECKING</code></td>
+<td>importer <code>keras</code> seulement pour l'éditeur (voir plus bas)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>from x import y</code> importe <strong>seulement</strong> <code>y</code> depuis <code>x</code>. On écrit alors <code>Counter(...)</code> au lieu de <code>collections.Counter(...)</code>.</p>
+<h3 id="les-imports-externes-et-du-projet">Les imports externes et du projet</h3>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PIL</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">Augmentation</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">preprocess</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">CLASSES_FILE</span><span class="p">,</span> <span class="n">IMG_SIZE</span><span class="p">,</span> <span class="n">MODEL_FILE</span><span class="p">,</span>
+    <span class="n">load_image</span><span class="p">,</span> <span class="n">preprocess</span><span class="p">,</span> <span class="n">save_class_names</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><code>numpy</code> (installé avec <code>uv</code>) : les tableaux de nombres. <code>as np</code> lui donne un <strong>surnom</strong> : on écrit <code>np.empty(...)</code> au lieu de <code>numpy.empty(...)</code>. C'est une convention universelle.</li>
+<li><code>PIL</code> (Pillow) : ouvrir des images pour vérifier qu'elles sont lisibles.</li>
+<li><code>Augmentation</code> : <strong>notre</strong> fichier <a target="_blank" rel="noopener" href="https://github.com/wmonacho/Leaffliction/blob/feat-5-balance-augmentation/code/Augmentation.py"><code>code/Augmentation.py</code></a> (partie 2 du sujet). On réutilise ses transformations au lieu de les réécrire.</li>
+<li><code>preprocess</code> : <strong>notre</strong> fichier <a target="_blank" rel="noopener" href="https://github.com/wmonacho/Leaffliction/blob/feat-5-balance-augmentation/code/preprocess.py"><code>code/preprocess.py</code></a>, partagé entre <code>train</code> et <code>predict</code>. Les parenthèses permettent d'écrire l'import sur plusieurs lignes.</li>
+</ul>
+<h3 id="le-bloc-type_checking">Le bloc <code>TYPE_CHECKING</code></h3>
+<div class="hl"><pre><span></span><code><span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+    <span class="c1"># Only for the annotations: the real import is done in build_model()</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">keras</span>
+</code></pre></div>
+
+<ul>
+<li><code>TYPE_CHECKING</code> vaut <strong>toujours <code>False</code></strong> quand le programme tourne. Ce bloc n'est donc <strong>jamais exécuté</strong>.</li>
+<li>Mais l'éditeur (VS Code / Pylance) le lit, et comprend ainsi ce que veut dire <code>"keras.Model"</code> dans les annotations.</li>
+<li>Pourquoi ne pas importer <code>keras</code> normalement ? Parce que charger TensorFlow prend <strong>plusieurs secondes</strong>. Les tests de <code>balance_train</code> font <code>import train</code> et n'ont pas besoin de TensorFlow : ils resteraient lents pour rien. Le vrai import est fait <strong>dans</strong> les fonctions qui en ont besoin.</li>
+</ul>
+<h3 id="les-constantes">Les constantes</h3>
+<div class="hl"><pre><span></span><code><span class="n">IMAGE_EXTENSIONS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">".jpg"</span><span class="p">,</span> <span class="s2">".jpeg"</span><span class="p">,</span> <span class="s2">".png"</span><span class="p">}</span>
+<span class="n">MIN_CLASSES</span> <span class="o">=</span> <span class="mi">2</span>
+<span class="n">MIN_VAL_IMAGES</span> <span class="o">=</span> <span class="mi">100</span>
+<span class="n">MIN_ACCURACY</span> <span class="o">=</span> <span class="mf">0.90</span>
+</code></pre></div>
+
+<ul>
+<li>Une <strong>constante</strong> est une variable qu'on ne modifie jamais. Par convention on l'écrit en <code>MAJUSCULES</code>.</li>
+<li><code>{...}</code> est un <strong>set</strong> (ensemble) : une collection sans doublons, très rapide pour tester <code>x in ensemble</code>.</li>
+<li><code>MIN_CLASSES = 2</code> : il faut au moins 2 classes pour qu'il y ait quelque chose à classer.</li>
+<li><code>MIN_VAL_IMAGES = 100</code> et <code>MIN_ACCURACY = 0.90</code> : les exigences du sujet.</li>
+<li>Les mettre en haut évite les « nombres magiques » perdus dans le code : on voit tout de suite les règles, et on les change à un seul endroit.</li>
+</ul>
+<div class="hl"><pre><span></span><code><span class="n">VARIANTS</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="s2">"Mirror"</span><span class="p">,</span> <span class="s2">"Flip"</span><span class="p">,</span> <span class="s2">"Posterize"</span><span class="p">,</span> <span class="s2">"Contrast"</span><span class="p">,</span> <span class="s2">"Rotation"</span><span class="p">,</span> <span class="s2">"Projective"</span><span class="p">)</span>
+<span class="n">AUGMENTATION_SUFFIXES</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="sa">f</span><span class="s2">"_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"Original"</span><span class="p">,</span> <span class="o">*</span><span class="n">VARIANTS</span><span class="p">))</span>
+</code></pre></div>
+
+<ul>
+<li><code>VARIANTS</code> : un <strong>tuple</strong> (une liste qu'on ne peut pas modifier, écrite avec <code>( )</code>) des 6 transformations d'<code>Augmentation.process()</code>.</li>
+<li><code>AUGMENTATION_SUFFIXES</code> est <strong>calculé</strong> à partir de <code>VARIANTS</code> :</li>
+<li><code>("Original", *VARIANTS)</code> : l'étoile <code>*</code> <strong>déballe</strong> le tuple. Résultat : <code>("Original", "Mirror", "Flip", ...)</code>.</li>
+<li><code>f"_{name}" for name in ...</code> : pour chaque nom, on fabrique <code>"_Mirror"</code>, <code>"_Flip"</code>…</li>
+<li><code>tuple(...)</code> transforme le tout en tuple : <code>("_Original", "_Mirror", "_Flip", ...)</code>.</li>
+<li>Pourquoi le calculer ? Si on ajoute une variante dans <code>VARIANTS</code>, les suffixes suivent automatiquement. Avant, les deux listes étaient écrites à la main et pouvaient se contredire.</li>
+</ul>
+<h3 id="la-classe-sample">La classe <code>Sample</code></h3>
+<div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Sample</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""One image of the dataset."""</span>
+    <span class="n">path</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">label</span><span class="p">:</span> <span class="nb">int</span>
+</code></pre></div>
+
+<ul>
+<li>Un <code>NamedTuple</code> est un <strong>tuple dont les cases ont un nom</strong>.</li>
+<li><code>Sample("leaves/images/Apple_rust/image (1).JPG", 2)</code> crée une image de la classe <code>2</code>.</li>
+<li>On lit ses champs avec un point : <code>sample.path</code>, <code>sample.label</code>. C'est plus clair que <code>sample[0]</code> et <code>sample[1]</code>.</li>
+<li>Le texte entre <code>"""</code> est une <strong>docstring</strong> : une documentation attachée à la classe ou à la fonction.</li>
+</ul>
+<hr />
+<h2 id="4-main--le-chef-dorchestre">4. <code>main()</code> : le chef d'orchestre</h2>
+<p><code>main</code> ne calcule presque rien : elle <strong>appelle les autres fonctions dans le bon ordre</strong> et <strong>gère les erreurs</strong>.</p>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">args</span> <span class="o">=</span> <span class="n">parse_args</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">check_output_dir</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">augmented_dir</span><span class="p">)</span>
+        <span class="n">samples</span><span class="p">,</span> <span class="n">class_to_index</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">source</span><span class="p">)</span>
+        <span class="n">class_names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">class_to_index</span><span class="p">)</span>
+        <span class="n">train</span><span class="p">,</span> <span class="n">val</span> <span class="o">=</span> <span class="n">split_dataset</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">val_ratio</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">seed</span><span class="p">)</span>
+        <span class="n">check_no_leak</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">val</span><span class="p">)</span>
+        <span class="n">check_val_size</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
+        <span class="n">save_split</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="n">class_names</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">val_file</span><span class="p">)</span>
+        <span class="n">train</span> <span class="o">=</span> <span class="n">balance_train</span><span class="p">(</span>
+            <span class="n">train</span><span class="p">,</span> <span class="n">class_names</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">augmented_dir</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">seed</span><span class="p">)</span>
+        <span class="n">print_split_summary</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">val</span><span class="p">,</span> <span class="n">class_to_index</span><span class="p">)</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"Loading images..."</span><span class="p">)</span>
+        <span class="n">train_images</span><span class="p">,</span> <span class="n">train_labels</span> <span class="o">=</span> <span class="n">load_arrays</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>
+        <span class="n">val_images</span><span class="p">,</span> <span class="n">val_labels</span> <span class="o">=</span> <span class="n">load_arrays</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
+
+        <span class="n">model</span> <span class="o">=</span> <span class="n">train_model</span><span class="p">(</span>
+            <span class="n">train_images</span><span class="p">,</span> <span class="n">train_labels</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">class_names</span><span class="p">),</span>
+            <span class="n">args</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">seed</span><span class="p">)</span>
+        <span class="n">evaluate_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">val_images</span><span class="p">,</span> <span class="n">val_labels</span><span class="p">)</span>
+        <span class="n">save_learnings</span><span class="p">(</span>
+            <span class="n">model</span><span class="p">,</span> <span class="n">class_names</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">val_file</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">augmented_dir</span><span class="p">,</span>
+            <span class="n">args</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Learnings saved to </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">output</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</code></pre></div>
+
+<h3 id="def-main---none"><code>def main() -&gt; None:</code></h3>
+<ul>
+<li><code>def</code> crée une fonction. <code>main</code> ne prend <strong>aucun paramètre</strong>.</li>
+<li><code>-&gt; None</code> est une <strong>annotation de type</strong> : la fonction ne renvoie rien. Python ne vérifie pas les annotations, c'est de la documentation pour le lecteur et l'éditeur.</li>
+</ul>
+<h3 id="args--parse_args"><code>args = parse_args()</code></h3>
+<ul>
+<li>Lit les options tapées après <code>./train.py</code> et les range dans <code>args</code>. Détails au <a href="#5-parse_args--lire-la-ligne-de-commande">chapitre 5</a>.</li>
+<li>Si une option est invalide, le programme s'arrête <strong>ici</strong>, avant le <code>try</code>.</li>
+</ul>
+<h3 id="le-bloc-try--except">Le bloc <code>try</code> / <code>except</code></h3>
+<div class="hl"><pre><span></span><code>    <span class="k">try</span><span class="p">:</span>
+        <span class="o">...</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li>Python exécute les lignes du <code>try</code> une par une.</li>
+<li>Si l'une <strong>lève une exception</strong> (une erreur), Python <strong>abandonne la suite du <code>try</code></strong> et saute dans le <code>except</code>.</li>
+<li><code>except (ValueError, OSError)</code> n'attrape que ces deux types :</li>
+<li><code>ValueError</code> : les erreurs qu'<strong>on lève nous-mêmes</strong> avec <code>raise ValueError("message")</code> (dataset vide, fuite, etc.) ;</li>
+<li><code>OSError</code> : les erreurs du <strong>système de fichiers</strong> (permission refusée, disque plein…).</li>
+<li><code>as e</code> range l'erreur dans <code>e</code> ; <code>{e}</code> dans la f-string affiche son message.</li>
+<li><code>file=sys.stderr</code> : écrit sur la <strong>sortie d'erreur</strong> au lieu de la sortie normale.</li>
+<li><code>sys.exit(1)</code> : arrête le programme avec le <strong>code de sortie 1</strong>. Convention : <code>0</code> = succès, autre chose = erreur.</li>
+<li><strong>Pourquoi ?</strong> Sans ça, Python afficherait un <em>traceback</em> (des dizaines de lignes techniques). Avec, l'utilisateur voit une ligne claire, par exemple <code>Error: 'toto' is not a valid directory.</code></li>
+<li>Un vrai <strong>bug</strong> (ex. <code>TypeError</code>) n'est pas attrapé : il affichera son traceback complet. C'est voulu, pour pouvoir le corriger.</li>
+</ul>
+<h3 id="les-étapes-ligne-par-ligne">Les étapes, ligne par ligne</h3>
+<div class="hl"><pre><span></span><code>        <span class="n">check_output_dir</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">augmented_dir</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Vérifie que le dossier de sortie ne touche pas le dataset. <strong>En premier</strong>, avant tout travail. → <a href="#6-check_output_dir--le-garde-fou">chapitre 6</a></p>
+<div class="hl"><pre><span></span><code>        <span class="n">samples</span><span class="p">,</span> <span class="n">class_to_index</span> <span class="o">=</span> <span class="n">load_dataset</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">source</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><code>load_dataset</code> renvoie <strong>un tuple de 2 valeurs</strong>. Écrire deux variables à gauche du <code>=</code> les <strong>déballe</strong> : la 1ʳᵉ va dans <code>samples</code>, la 2ᵉ dans <code>class_to_index</code>.</li>
+<li><code>samples</code> : la liste de toutes les images (<code>Sample</code>).</li>
+<li><code>class_to_index</code> : un dictionnaire nom → numéro, ex. <code>{"Apple_Black_rot": 0, "Apple_healthy": 1, ...}</code>.</li>
+<li>→ <a href="#7-load_dataset--trouver-les-images">chapitre 7</a></li>
+</ul>
+<div class="hl"><pre><span></span><code>        <span class="n">class_names</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">class_to_index</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><code>list(dictionnaire)</code> donne la <strong>liste de ses clés</strong>, dans l'ordre : <code>["Apple_Black_rot", "Apple_healthy", ...]</code>.</li>
+<li>C'est la table inverse : <code>class_names[1]</code> → <code>"Apple_healthy"</code>. On la calcule une fois et on la passe aux fonctions qui en ont besoin.</li>
+</ul>
+<div class="hl"><pre><span></span><code>        <span class="n">train</span><span class="p">,</span> <span class="n">val</span> <span class="o">=</span> <span class="n">split_dataset</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">val_ratio</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">seed</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Découpe en 80 % / 20 %, classe par classe. → <a href="#8-split_dataset--séparer-train-et-validation">chapitre 8</a></p>
+<div class="hl"><pre><span></span><code>        <span class="n">check_no_leak</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">val</span><span class="p">)</span>
+        <span class="n">check_val_size</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Deux vérifications. Elles ne renvoient rien : soit tout va bien, soit elles lèvent une <code>ValueError</code> et on saute au <code>except</code>. → <a href="#9-check_no_leak--empêcher-la-triche">chapitres 9</a> et <a href="#10-check_val_size-et-save_split">10</a></p>
+<div class="hl"><pre><span></span><code>        <span class="n">save_split</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="n">class_names</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">val_file</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Écrit la liste des images de validation dans <code>validation.csv</code>. Ce fichier sert de <strong>preuve</strong> en soutenance.</p>
+<div class="hl"><pre><span></span><code>        <span class="n">train</span> <span class="o">=</span> <span class="n">balance_train</span><span class="p">(</span>
+            <span class="n">train</span><span class="p">,</span> <span class="n">class_names</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">augmented_dir</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">seed</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li>Crée les images manquantes et renvoie le <strong>nouveau</strong> train (originales + variantes).</li>
+<li><code>train = ...</code> <strong>remplace</strong> l'ancienne liste par la nouvelle.</li>
+<li>L'appel est sur 2 lignes car la norme (flake8) limite les lignes à 79 caractères. Python accepte le retour à la ligne <strong>à l'intérieur de parenthèses</strong>.</li>
+<li>→ <a href="#11-balance_train--équilibrer-les-classes">chapitre 11</a></li>
+</ul>
+<div class="hl"><pre><span></span><code>        <span class="n">print_split_summary</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">val</span><span class="p">,</span> <span class="n">class_to_index</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Affiche le tableau du nombre d'images par classe. Placé <strong>avant</strong> l'entraînement, pour voir tout de suite si les données sont bonnes avant d'attendre plusieurs minutes.</p>
+<div class="hl"><pre><span></span><code>        <span class="nb">print</span><span class="p">(</span><span class="s2">"Loading images..."</span><span class="p">)</span>
+        <span class="n">train_images</span><span class="p">,</span> <span class="n">train_labels</span> <span class="o">=</span> <span class="n">load_arrays</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>
+        <span class="n">val_images</span><span class="p">,</span> <span class="n">val_labels</span> <span class="o">=</span> <span class="n">load_arrays</span><span class="p">(</span><span class="n">val</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Transforme les fichiers en tableaux de nombres, pour le train <strong>et</strong> pour la validation. → <a href="#13-load_arrays--des-fichiers-aux-nombres">chapitre 13</a></p>
+<div class="hl"><pre><span></span><code>        <span class="n">model</span> <span class="o">=</span> <span class="n">train_model</span><span class="p">(</span>
+            <span class="n">train_images</span><span class="p">,</span> <span class="n">train_labels</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">class_names</span><span class="p">),</span>
+            <span class="n">args</span><span class="o">.</span><span class="n">epochs</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">seed</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li>Construit et entraîne le réseau. <strong>C'est l'étape longue</strong> (quelques minutes).</li>
+<li><code>len(class_names)</code> = nombre de classes = nombre de sorties du réseau (8).</li>
+<li>On ne lui donne <strong>que</strong> le train : la validation reste cachée jusqu'à l'évaluation.</li>
+<li>→ <a href="#14-train_model-et-build_model--le-réseau-de-neurones">chapitre 14</a></li>
+</ul>
+<div class="hl"><pre><span></span><code>        <span class="n">evaluate_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">val_images</span><span class="p">,</span> <span class="n">val_labels</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Mesure la précision sur la validation et l'affiche. → <a href="#15-evaluate_model--la-note-finale">chapitre 15</a></p>
+<div class="hl"><pre><span></span><code>        <span class="n">save_learnings</span><span class="p">(</span>
+            <span class="n">model</span><span class="p">,</span> <span class="n">class_names</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">val_file</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">augmented_dir</span><span class="p">,</span>
+            <span class="n">args</span><span class="o">.</span><span class="n">output</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Crée le zip. → <a href="#16-save_learnings--le-zip">chapitre 16</a></p>
+<div class="hl"><pre><span></span><code>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Learnings saved to </span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">output</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><strong>En dehors</strong> du <code>try</code> (regarde l'indentation : au même niveau que <code>try:</code>).</li>
+<li>On n'y arrive que si <strong>tout</strong> a réussi : en cas d'erreur, <code>sys.exit(1)</code> a déjà arrêté le programme.</li>
+</ul>
+<h3 id="le-point-dentrée">Le point d'entrée</h3>
+<div class="hl"><pre><span></span><code><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</code></pre></div>
+
+<ul>
+<li><code>__name__</code> est une variable spéciale remplie par Python :</li>
+<li>si on <strong>exécute</strong> le fichier (<code>./train.py</code>), elle vaut <code>"__main__"</code> → <code>main()</code> est appelée ;</li>
+<li>si un autre fichier fait <strong><code>import train</code></strong>, elle vaut <code>"train"</code> → <code>main()</code> n'est <strong>pas</strong> appelée.</li>
+<li>Indispensable pour les tests : ils font <code>import train</code> pour tester chaque fonction séparément, sans lancer tout l'entraînement.</li>
+</ul>
+<hr />
+<h2 id="5-parse_args--lire-la-ligne-de-commande">5. <code>parse_args()</code> : lire la ligne de commande</h2>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">parse_args</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">argparse</span><span class="o">.</span><span class="n">Namespace</span><span class="p">:</span>
+    <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"Train a leaf disease classification model."</span><span class="p">,</span>
+        <span class="n">epilog</span><span class="o">=</span><span class="s2">"Example: ./train.py ./leaves/images/"</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><code>argparse.ArgumentParser(...)</code> crée un <strong>analyseur</strong> d'arguments.</li>
+<li><code>description</code> et <code>epilog</code> sont affichés par <code>./train.py --help</code> (au début et à la fin de l'aide). argparse <strong>génère l'aide tout seul</strong>.</li>
+<li><code>-&gt; argparse.Namespace</code> : la fonction renvoie un objet <code>Namespace</code>, une sorte de boîte dont on lit les valeurs avec un point.</li>
+</ul>
+<div class="hl"><pre><span></span><code>    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"source"</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">"directory containing one subdirectory of images per class"</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li>Un nom <strong>sans tirets</strong> = argument <strong>positionnel obligatoire</strong>. <code>./train.py leaves/images</code> → <code>args.source == "leaves/images"</code>.</li>
+<li>Sans lui, argparse affiche l'usage et s'arrête.</li>
+</ul>
+<div class="hl"><pre><span></span><code>    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">"--epochs"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">"number of passes over the dataset (default: </span><span class="si">%(default)s</span><span class="s2">)"</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li>Un nom <strong>avec <code>--</code></strong> = option <strong>facultative</strong>.</li>
+<li><code>type=int</code> : argparse convertit le texte tapé en entier (<code>"5"</code> → <code>5</code>) et refuse <code>--epochs abc</code> avec un message clair.</li>
+<li><code>default=10</code> : la valeur si l'option n'est pas donnée.</li>
+<li><code>%(default)s</code> dans l'aide est remplacé par la valeur par défaut. L'aide affiche donc <code>(default: 10)</code> et reste juste si on change le défaut.</li>
+</ul>
+<p>Les autres options suivent le même modèle :</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Défaut</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--epochs</code></td>
+<td><code>10</code></td>
+<td>nombre de passages sur le train</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td><code>leaffliction.zip</code></td>
+<td>nom du zip produit</td>
+</tr>
+<tr>
+<td><code>--seed</code></td>
+<td><code>42</code></td>
+<td>graine du hasard (même graine = même résultat)</td>
+</tr>
+<tr>
+<td><code>--val-ratio</code></td>
+<td><code>0.2</code></td>
+<td>part des images gardées pour la validation</td>
+</tr>
+<tr>
+<td><code>--val-file</code></td>
+<td><code>validation.csv</code></td>
+<td>fichier listant les images de validation</td>
+</tr>
+<tr>
+<td><code>--augmented-dir</code></td>
+<td><code>augmented_directory</code></td>
+<td>dossier des images créées par l'équilibrage</td>
+</tr>
+</tbody>
+</table></div>
+<p>⚠️ <strong>Tiret → underscore</strong> : l'option s'écrit <code>--val-ratio</code> mais on lit <code>args.val_ratio</code>. argparse convertit, car <code>args.val-ratio</code> serait lu par Python comme une soustraction <code>args.val - ratio</code>.</p>
+<div class="hl"><pre><span></span><code>    <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
+</code></pre></div>
+
+<p>Lit vraiment <code>sys.argv</code> (ce qui a été tapé) et renvoie le <code>Namespace</code>.</p>
+<div class="hl"><pre><span></span><code>    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">epochs</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"--epochs must be at least 1."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">seed</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"--seed must be a positive number."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">args</span><span class="o">.</span><span class="n">val_ratio</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="n">parser</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"--val-ratio must be strictly between 0 and 1."</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">args</span>
+</code></pre></div>
+
+<ul>
+<li>argparse vérifie les <strong>types</strong>, mais pas les <strong>valeurs</strong> : <code>--epochs -3</code> est un entier valide. On vérifie donc nous-mêmes.</li>
+<li><code>parser.error(...)</code> affiche l'usage + le message et <strong>quitte avec le code 2</strong>.</li>
+<li><code>0 &lt; x &lt; 1</code> : Python permet d'<strong>enchaîner les comparaisons</strong>. C'est équivalent à <code>0 &lt; x and x &lt; 1</code>.</li>
+</ul>
+<hr />
+<h2 id="6-check_output_dir--le-garde-fou">6. <code>check_output_dir()</code> : le garde-fou</h2>
+<p><code>balance_train</code> <strong>supprime</strong> le dossier <code>--augmented-dir</code> pour repartir de zéro. Une faute de frappe (<code>--augmented-dir leaves/images</code>) effacerait le dataset. Cette fonction l'empêche.</p>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_output_dir</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+    <span class="n">output_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">commonpath</span><span class="p">([</span><span class="n">source</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">])</span> <span class="ow">in</span> <span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">output_dir</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"--augmented-dir '</span><span class="si">{</span><span class="n">output_dir</span><span class="si">}</span><span class="s2">' overlaps the dataset "</span>
+            <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">': choose a directory outside of it."</span><span class="p">)</span>
+</code></pre></div>
+
+<p><strong>Ligne 1-2 : <code>os.path.realpath</code></strong>
+- Transforme un chemin en <strong>chemin absolu et canonique</strong> : <code>leaves/../leaves/images</code> → <code>/home/.../Leaffliction/leaves/images</code>.
+- Elle résout aussi les <code>..</code> et les liens symboliques. Sans ça, on pourrait contourner la vérification en écrivant le même dossier de deux façons différentes.</p>
+<p><strong>Ligne 3 : <code>os.path.commonpath</code></strong>
+- Renvoie le plus long <strong>dossier parent commun</strong> aux deux chemins.
+- Si ce parent commun <strong>est l'un des deux chemins</strong>, c'est que l'un contient l'autre → danger.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th><code>source</code></th>
+<th><code>output_dir</code></th>
+<th>parent commun</th>
+<th>résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/p/images</code></td>
+<td><code>/p/images/aug</code></td>
+<td><code>/p/images</code> = source</td>
+<td>❌ refusé (sortie dans le dataset)</td>
+</tr>
+<tr>
+<td><code>/p/images</code></td>
+<td><code>/p</code></td>
+<td><code>/p</code> = output_dir</td>
+<td>❌ refusé (supprimer <code>/p</code> effacerait le dataset)</td>
+</tr>
+<tr>
+<td><code>/p/images</code></td>
+<td><code>/p/images_aug</code></td>
+<td><code>/p</code></td>
+<td>✅ accepté</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>x in (a, b)</code> teste si <code>x</code> vaut <code>a</code> <strong>ou</strong> <code>b</code>.</li>
+<li>Pourquoi pas <code>output_dir.startswith(source)</code> ? Parce que <code>"/p/images_aug".startswith("/p/images")</code> est <strong>vrai</strong> alors que ce sont deux dossiers différents. <code>commonpath</code> raisonne en dossiers, pas en lettres.</li>
+</ul>
+<p><strong>Ligne 4 : <code>raise ValueError(...)</code></strong>
+- <code>raise</code> <strong>lève</strong> une exception : la fonction s'arrête et l'erreur remonte jusqu'au <code>except</code> de <code>main</code>.
+- Les deux f-strings collées sont <strong>concaténées automatiquement</strong> par Python (pratique pour couper un long message).</p>
+<hr />
+<h2 id="7-load_dataset--trouver-les-images">7. <code>load_dataset()</code> : trouver les images</h2>
+<p>Cette étape utilise 5 petites fonctions. On part de la plus simple.</p>
+<h3 id="warn--afficher-un-avertissement"><code>warn()</code> : afficher un avertissement</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">warn</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Warning: </span><span class="si">{</span><span class="n">message</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li>Une <strong>f-string</strong> (<code>f"..."</code>) remplace chaque <code>{expression}</code> par sa valeur : <code>warn("abc")</code> affiche <code>Warning: abc</code>.</li>
+<li>Écrit sur <code>stderr</code> sans arrêter le programme (contrairement à une erreur).</li>
+</ul>
+<h3 id="is_image_file--lextension-est-elle-celle-dune-image-"><code>is_image_file()</code> : l'extension est-elle celle d'une image ?</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_image_file</span><span class="p">(</span><span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">filename</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">IMAGE_EXTENSIONS</span>
+</code></pre></div>
+
+<p>À lire de l'intérieur vers l'extérieur, avec <code>filename = "image (1).JPG"</code> :
+1. <code>os.path.splitext(filename)</code> → <code>("image (1)", ".JPG")</code> (un tuple nom / extension).
+2. <code>[1]</code> → la 2ᵉ case (on compte à partir de 0) : <code>".JPG"</code>.
+3. <code>.lower()</code> → <code>".jpg"</code> (pour accepter <code>.JPG</code>, <code>.Jpg</code>…).
+4. <code>in IMAGE_EXTENSIONS</code> → <code>True</code>.</p>
+<p><code>-&gt; bool</code> : renvoie <code>True</code> ou <code>False</code>.</p>
+<h3 id="is_readable_image--le-fichier-est-il-vraiment-une-image-"><code>is_readable_image()</code> : le fichier est-il vraiment une image ?</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_readable_image</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">Image</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">as</span> <span class="n">img</span><span class="p">:</span>
+            <span class="n">img</span><span class="o">.</span><span class="n">verify</span><span class="p">()</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+        <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unreadable image skipped: </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">False</span>
+</code></pre></div>
+
+<ul>
+<li>Un fichier peut s'appeler <code>.JPG</code> et être corrompu ou vide.</li>
+<li><code>with ... as img:</code> est un <strong>gestionnaire de contexte</strong> : il garantit que le fichier est <strong>fermé</strong> à la sortie du bloc, même en cas d'erreur.</li>
+<li><code>img.verify()</code> vérifie l'intégrité du fichier sans le décoder entièrement (rapide).</li>
+<li><code>except Exception</code> attrape <strong>n'importe quelle</strong> erreur : Pillow peut en lever de plusieurs sortes selon le problème. On affiche un avertissement et on renvoie <code>False</code> : l'image est ignorée, le programme continue.</li>
+</ul>
+<h3 id="scan_class_dir--les-images-valides-dun-dossier"><code>scan_class_dir()</code> : les images valides d'un dossier</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">scan_class_dir</span><span class="p">(</span><span class="n">class_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="n">paths</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">root</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">files</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">class_dir</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">filename</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">files</span><span class="p">):</span>
+            <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">filename</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">is_image_file</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span> <span class="ow">and</span> <span class="n">is_readable_image</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+                <span class="n">paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">paths</span>
+</code></pre></div>
+
+<ul>
+<li><code>os.walk(dossier)</code> parcourt le dossier <strong>et tous ses sous-dossiers</strong>. À chaque dossier visité, il donne un tuple <code>(chemin_du_dossier, sous_dossiers, fichiers)</code>.</li>
+<li><code>_</code> : par convention, une variable qu'on <strong>n'utilise pas</strong> (ici les sous-dossiers).</li>
+<li><code>sorted(files)</code> : trie les noms. <code>os.walk</code> ne garantit aucun ordre ; trier rend le programme <strong>reproductible</strong> (même ordre sur toutes les machines).</li>
+<li><code>os.path.join(root, filename)</code> assemble avec le bon séparateur : <code>"leaves/images/Apple_rust" + "image (1).JPG"</code> → <code>"leaves/images/Apple_rust/image (1).JPG"</code>.</li>
+<li><code>A and B</code> : si <code>A</code> est faux, Python <strong>n'évalue pas</strong> <code>B</code>. On ne tente donc d'ouvrir que les fichiers qui ont une extension d'image (plus rapide, et pas d'avertissement pour <code>notes.txt</code>).</li>
+<li><code>.append(x)</code> ajoute <code>x</code> au bout de la liste.</li>
+</ul>
+<h3 id="list_class_dirs--la-liste-des-classes"><code>list_class_dirs()</code> : la liste des classes</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">list_class_dirs</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">source</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">' is not a valid directory."</span><span class="p">)</span>
+
+    <span class="n">class_dirs</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+        <span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">d</span><span class="p">)))</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">class_dirs</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">' does not contain any subdirectory."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">class_dirs</span>
+</code></pre></div>
+
+<ul>
+<li><code>os.path.isdir(x)</code> : <code>True</code> si <code>x</code> existe <strong>et</strong> est un dossier.</li>
+<li><code>os.listdir(source)</code> : les noms de tout ce qui est dans <code>source</code> (fichiers et dossiers).</li>
+<li><code>d for d in ... if ...</code> : une <strong>expression génératrice</strong> avec filtre : on ne garde que les dossiers.</li>
+<li><code>sorted(...)</code> : <strong>l'ordre alphabétique fixe le numéro de chaque classe</strong>. <code>Apple_Black_rot</code> sera toujours la classe 0, quelle que soit la machine. Essentiel : <code>predict</code> doit retrouver les mêmes numéros.</li>
+<li><code>if not class_dirs</code> : une liste vide est considérée comme <strong>fausse</strong> en Python. <code>not []</code> → <code>True</code>.</li>
+</ul>
+<h3 id="load_dataset--tout-assembler"><code>load_dataset()</code> : tout assembler</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_dataset</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+    <span class="n">paths_by_class</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">class_name</span> <span class="ow">in</span> <span class="n">list_class_dirs</span><span class="p">(</span><span class="n">source</span><span class="p">):</span>
+        <span class="n">paths</span> <span class="o">=</span> <span class="n">scan_class_dir</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">class_name</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">paths</span><span class="p">:</span>
+            <span class="n">paths_by_class</span><span class="p">[</span><span class="n">class_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">paths</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"class '</span><span class="si">{</span><span class="n">class_name</span><span class="si">}</span><span class="s2">' contains no image, skipped."</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><code>paths_by_class: dict[str, list[str]] = {}</code> : un dictionnaire vide. L'annotation dit : clés = noms de classe (<code>str</code>), valeurs = listes de chemins.</li>
+<li>Pour chaque classe, on récupère ses images valides.</li>
+<li><code>if paths:</code> : une liste non vide est <strong>vraie</strong>. Une classe vide est ignorée avec un avertissement (sinon le modèle aurait une sortie pour une classe sans aucun exemple).</li>
+<li><code>dico[clé] = valeur</code> ajoute (ou remplace) une entrée.</li>
+</ul>
+<div class="hl"><pre><span></span><code>    <span class="k">if</span> <span class="ow">not</span> <span class="n">paths_by_class</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2">' does not contain any valid image."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">paths_by_class</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">MIN_CLASSES</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"the dataset must contain at least </span><span class="si">{</span><span class="n">MIN_CLASSES</span><span class="si">}</span><span class="s2"> classes "</span>
+            <span class="sa">f</span><span class="s2">"(found: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">paths_by_class</span><span class="p">)</span><span class="si">}</span><span class="s2">)."</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li>Deux erreurs claires si le dataset est inutilisable.</li>
+<li><code>', '.join(liste)</code> colle les éléments avec <code>", "</code> entre eux : <code>["A", "B"]</code> → <code>"A, B"</code>. Sur un dictionnaire, ça utilise ses clés.</li>
+</ul>
+<div class="hl"><pre><span></span><code>    <span class="n">class_to_index</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">paths_by_class</span><span class="p">)}</span>
+</code></pre></div>
+
+<ul>
+<li><code>enumerate(x)</code> donne des paires <code>(numéro, élément)</code> : <code>(0, "Apple_Black_rot")</code>, <code>(1, "Apple_healthy")</code>…</li>
+<li><code>{clé: valeur for ... in ...}</code> est une <strong>dict comprehension</strong> : elle construit un dictionnaire en une ligne.</li>
+<li>Résultat : <code>{"Apple_Black_rot": 0, "Apple_healthy": 1, "Apple_rust": 2, ...}</code>.</li>
+</ul>
+<div class="hl"><pre><span></span><code>    <span class="n">samples</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">Sample</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">class_to_index</span><span class="p">[</span><span class="n">name</span><span class="p">])</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">paths</span> <span class="ow">in</span> <span class="n">paths_by_class</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">samples</span><span class="p">,</span> <span class="n">class_to_index</span>
+</code></pre></div>
+
+<ul>
+<li>Une <strong>list comprehension avec deux <code>for</code></strong> : elle se lit comme deux boucles imbriquées, dans l'ordre :
+  <code>python
+  samples = []
+  for name, paths in paths_by_class.items():
+      for path in paths:
+          samples.append(Sample(path, class_to_index[name]))</code></li>
+<li><code>.items()</code> donne les paires <code>(clé, valeur)</code> du dictionnaire.</li>
+<li>Résultat : une <strong>liste plate</strong> de 7221 <code>Sample</code>.</li>
+<li><code>return a, b</code> renvoie un tuple de 2 valeurs.</li>
+</ul>
+<hr />
+<h2 id="8-split_dataset--séparer-train-et-validation">8. <code>split_dataset()</code> : séparer train et validation</h2>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">split_dataset</span><span class="p">(</span>
+    <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">],</span>
+    <span class="n">val_ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]]:</span>
+    <span class="n">paths_by_label</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">sample</span> <span class="ow">in</span> <span class="n">samples</span><span class="p">:</span>
+        <span class="n">paths_by_label</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">sample</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sample</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+</code></pre></div>
+
+<p><strong>Regrouper par classe.</strong>
+- <code>dico.setdefault(clé, [])</code> : si la clé n'existe pas, la crée avec <code>[]</code> ; dans tous les cas, renvoie la liste associée.
+- <code>.append(...)</code> ajoute le chemin dans la liste de sa classe.
+- Résultat : <code>{0: [chemins de la classe 0], 1: [...], ...}</code>.
+- Sans <code>setdefault</code>, il faudrait écrire :
+  <code>python
+  if sample.label not in paths_by_label:
+      paths_by_label[sample.label] = []
+  paths_by_label[sample.label].append(sample.path)</code></p>
+<div class="hl"><pre><span></span><code>    <span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">train</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">val</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</code></pre></div>
+
+<ul>
+<li><code>random.Random(seed)</code> crée un <strong>générateur de hasard personnel</strong>. Même graine → même suite de tirages → <strong>même découpage à chaque exécution</strong>.</li>
+<li>Pourquoi pas <code>random.shuffle</code> directement ? Celui-là est <strong>partagé</strong> par tout le programme ; le nôtre est isolé et ne perturbe rien d'autre.</li>
+</ul>
+<div class="hl"><pre><span></span><code>    <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">paths</span> <span class="ow">in</span> <span class="n">paths_by_label</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">rng</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span>
+        <span class="n">n_val</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span> <span class="o">*</span> <span class="n">val_ratio</span><span class="p">))</span>
+        <span class="n">val</span> <span class="o">+=</span> <span class="p">[</span><span class="n">Sample</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">[:</span><span class="n">n_val</span><span class="p">]]</span>
+        <span class="n">train</span> <span class="o">+=</span> <span class="p">[</span><span class="n">Sample</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">[</span><span class="n">n_val</span><span class="p">:]]</span>
+    <span class="k">return</span> <span class="n">train</span><span class="p">,</span> <span class="n">val</span>
+</code></pre></div>
+
+<ul>
+<li><strong>Classe par classe</strong> : c'est un découpage <strong>stratifié</strong>. Chaque classe met 20 % de ses images en validation. Avec un mélange global, une petite classe pourrait se retrouver presque absente de la validation.</li>
+<li><code>rng.shuffle(paths)</code> mélange la liste <strong>sur place</strong> (elle est modifiée, rien n'est renvoyé).</li>
+<li><code>round(275 * 0.2)</code> = <code>55</code>. <code>max(1, ...)</code> garantit au moins une image de validation par classe.</li>
+<li><strong>Le slicing</strong> (découpage de liste) :</li>
+<li><code>paths[:55]</code> = les 55 <strong>premiers</strong> éléments (du début jusqu'à l'indice 55 exclu) ;</li>
+<li><code>paths[55:]</code> = <strong>tous les autres</strong> (de l'indice 55 jusqu'à la fin).</li>
+<li>Les deux morceaux ne se chevauchent jamais.</li>
+<li><code>liste += [...]</code> ajoute tous les éléments au bout de la liste.</li>
+</ul>
+<p>Résultat sur le vrai dataset : 5777 images en train, 1444 en validation.</p>
+<hr />
+<h2 id="9-check_no_leak--empêcher-la-triche">9. <code>check_no_leak()</code> : empêcher la triche</h2>
+<p><strong>Le problème</strong> : si <code>image (2)_Flip.JPG</code> est en train et <code>image (2)_Mirror.JPG</code> en validation, le modèle a <strong>déjà vu cette feuille</strong>. Sa note en validation serait faussement bonne. C'est une <strong>fuite de données</strong>. Ça arrive si on lance <code>train</code> sur un dossier déjà augmenté.</p>
+<h3 id="original_name--retrouver-la-photo-dorigine"><code>original_name()</code> : retrouver la photo d'origine</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">original_name</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="n">AUGMENTATION_SUFFIXES</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">suffix</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">name</span><span class="p">[:</span><span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">suffix</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="n">name</span>
+</code></pre></div>
+
+<p>Avec <code>path = "aug/Apple_rust/image (1)_Mirror.JPG"</code> :
+1. <code>os.path.basename(path)</code> → <code>"image (1)_Mirror.JPG"</code> (le nom sans les dossiers).
+2. <code>os.path.splitext(...)[0]</code> → <code>"image (1)_Mirror"</code> (sans l'extension).
+3. Pour chaque suffixe connu, <code>name.endswith("_Mirror")</code> → <code>True</code>.
+4. <code>name[:-len(suffix)]</code> : <code>len("_Mirror")</code> = 7 ; <code>name[:-7]</code> = tout <strong>sauf les 7 derniers caractères</strong> → <code>"image (1)"</code>.
+5. Si aucun suffixe ne correspond, le nom est déjà celui d'une originale : on le renvoie tel quel.</p>
+<h3 id="check_no_leak"><code>check_no_leak()</code></h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_no_leak</span><span class="p">(</span><span class="n">train</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">],</span> <span class="n">val</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">train_keys</span> <span class="o">=</span> <span class="p">{(</span><span class="n">s</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">original_name</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">path</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">train</span><span class="p">}</span>
+    <span class="n">val_keys</span> <span class="o">=</span> <span class="p">{(</span><span class="n">s</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">original_name</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">path</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">val</span><span class="p">}</span>
+    <span class="n">leaks</span> <span class="o">=</span> <span class="n">train_keys</span> <span class="o">&amp;</span> <span class="n">val_keys</span>
+    <span class="k">if</span> <span class="n">leaks</span><span class="p">:</span>
+        <span class="n">examples</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">name</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">leaks</span><span class="p">)[:</span><span class="mi">3</span><span class="p">])</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">leaks</span><span class="p">)</span><span class="si">}</span><span class="s2"> image(s) present in both train and validation "</span>
+            <span class="sa">f</span><span class="s2">"(e.g. </span><span class="si">{</span><span class="n">examples</span><span class="si">}</span><span class="s2">). Run train on the original images, "</span>
+            <span class="s2">"not on an augmented directory."</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><code>{... for s in train}</code> est une <strong>set comprehension</strong> : elle construit un ensemble.</li>
+<li>Chaque élément est un tuple <code>(label, nom_original)</code>, ex. <code>(2, "image (1)")</code>. Le label est inclus car deux classes différentes peuvent avoir chacune une <code>image (1)</code>, et ce ne sont pas les mêmes feuilles.</li>
+<li><code>a &amp; b</code> sur deux sets = l'<strong>intersection</strong> : les éléments présents <strong>dans les deux</strong>.</li>
+<li>Si l'intersection n'est pas vide → erreur, avec 3 exemples :</li>
+<li><code>name for _, name in leaks</code> : on déballe chaque tuple et on garde le nom ;</li>
+<li><code>sorted(...)[:3]</code> : triés, les 3 premiers.</li>
+</ul>
+<p>Sur le dataset original, il n'y a jamais de fuite : cette vérification est une <strong>assurance</strong>.</p>
+<hr />
+<h2 id="10-check_val_size-et-save_split">10. <code>check_val_size()</code> et <code>save_split()</code></h2>
+<h3 id="check_val_size"><code>check_val_size()</code></h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_val_size</span><span class="p">(</span><span class="n">val</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">val</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">MIN_VAL_IMAGES</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"the validation set has </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">val</span><span class="p">)</span><span class="si">}</span><span class="s2"> images, at least "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">MIN_VAL_IMAGES</span><span class="si">}</span><span class="s2"> are required (increase --val-ratio "</span>
+            <span class="s2">"or use a bigger dataset)."</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Le sujet exige au moins 100 images de validation. Le message dit <strong>comment corriger</strong> le problème, pas seulement qu'il existe.</p>
+<h3 id="save_split--écrire-validationcsv"><code>save_split()</code> : écrire <code>validation.csv</code></h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_split</span><span class="p">(</span>
+    <span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">],</span>
+    <span class="n">class_names</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="n">path</span><span class="p">:</span> <span class="nb">str</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">writer</span> <span class="o">=</span> <span class="n">csv</span><span class="o">.</span><span class="n">writer</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="n">writer</span><span class="o">.</span><span class="n">writerow</span><span class="p">([</span><span class="s2">"path"</span><span class="p">,</span> <span class="s2">"label"</span><span class="p">])</span>
+        <span class="k">for</span> <span class="n">sample</span> <span class="ow">in</span> <span class="n">samples</span><span class="p">:</span>
+            <span class="n">writer</span><span class="o">.</span><span class="n">writerow</span><span class="p">([</span><span class="n">sample</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">class_names</span><span class="p">[</span><span class="n">sample</span><span class="o">.</span><span class="n">label</span><span class="p">]])</span>
+</code></pre></div>
+
+<ul>
+<li><code>open(path, "w")</code> ouvre le fichier <strong>en écriture</strong> (il est créé, ou vidé s'il existe).</li>
+<li><code>newline=""</code> : obligatoire avec le module <code>csv</code>, sinon des lignes vides apparaissent sous Windows.</li>
+<li><code>with ... as f</code> : le fichier est <strong>fermé automatiquement</strong> à la fin du bloc.</li>
+<li><code>csv.writer(f)</code> gère les cas difficiles à notre place (ex. un chemin qui contient une virgule est mis entre guillemets).</li>
+<li><code>writerow([...])</code> écrit une ligne. La 1ʳᵉ est l'en-tête.</li>
+<li><code>class_names[sample.label]</code> : on écrit le <strong>nom</strong> de la classe (<code>Apple_rust</code>), plus lisible que <code>2</code>.</li>
+</ul>
+<p>Résultat :</p>
+<div class="hl"><pre><span></span><code>path,label
+leaves/images/Apple_Black_rot/image (212).JPG,Apple_Black_rot
+...
+</code></pre></div>
+
+<hr />
+<h2 id="11-balance_train--équilibrer-les-classes">11. <code>balance_train()</code> : équilibrer les classes</h2>
+<h3 id="pourquoi-équilibrer-">Pourquoi équilibrer ?</h3>
+<p>Après le découpage, le train est très déséquilibré :</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Classe</th>
+<th>Images de train</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Apple_healthy</td>
+<td>1312</td>
+</tr>
+<tr>
+<td>Apple_rust</td>
+<td>220</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le modèle verrait 6 fois plus de feuilles saines que de rouille. Il apprendrait qu'en cas de doute, répondre « healthy » est souvent juste, et serait mauvais sur les classes rares.</p>
+<p><strong>La solution</strong> : compléter chaque petite classe avec des <strong>variantes</strong> de ses propres photos (retournées, tournées, contrastées…), jusqu'à atteindre la taille de la plus grosse classe. On ne retire rien aux grosses classes.</p>
+<h3 id="le--deficit-">Le « deficit »</h3>
+<p>C'est le nombre d'images <strong>qui manquent</strong> à une classe : <code>deficit = cible − taille</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Classe</th>
+<th>Train</th>
+<th>Cible</th>
+<th>Deficit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Apple_healthy</td>
+<td>1312</td>
+<td>1312</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Grape_Esca</td>
+<td>1106</td>
+<td>1312</td>
+<td>206</td>
+</tr>
+<tr>
+<td>Apple_Black_rot</td>
+<td>496</td>
+<td>1312</td>
+<td>816</td>
+</tr>
+<tr>
+<td>Grape_healthy</td>
+<td>338</td>
+<td>1312</td>
+<td>974</td>
+</tr>
+<tr>
+<td>Apple_rust</td>
+<td>220</td>
+<td>1312</td>
+<td>1092</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="variants_per_image--combien-de-variantes-pour-chaque-image"><code>variants_per_image()</code> : combien de variantes pour chaque image</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">variants_per_image</span><span class="p">(</span><span class="n">n_images</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">deficit</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+    <span class="n">deficit</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">deficit</span><span class="p">,</span> <span class="n">n_images</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">VARIANTS</span><span class="p">))</span>
+    <span class="n">base</span><span class="p">,</span> <span class="n">extra</span> <span class="o">=</span> <span class="nb">divmod</span><span class="p">(</span><span class="n">deficit</span><span class="p">,</span> <span class="n">n_images</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">base</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">extra</span> <span class="k">else</span> <span class="n">base</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_images</span><span class="p">)]</span>
+</code></pre></div>
+
+<p>Elle renvoie <strong>une liste avec un nombre par image</strong> : la case <code>i</code> dit combien de variantes l'image <code>i</code> doit produire. Exemple <code>variants_per_image(4, 10)</code> (4 images, 10 à créer) :</p>
+<p><strong>Ligne 1 — le plafond.</strong>
+- <code>len(VARIANTS)</code> = 6 : une image n'a que 6 variantes possibles.
+- <code>4 * 6 = 24</code> : avec 4 images, on peut en créer au maximum 24.
+- <code>min(10, 24)</code> = <code>10</code> → rien ne change ici.
+- Avec <code>(2, 20)</code> : <code>min(20, 12)</code> = <code>12</code>. Sans ce plafond, on demanderait 10 variantes différentes à une image qui n'en a que 6, et le programme planterait.</p>
+<p><strong>Ligne 2 — le partage.</strong>
+- <code>divmod(a, b)</code> renvoie <code>(a // b, a % b)</code> : le quotient et le reste de la division entière.
+- <code>divmod(10, 4)</code> = <code>(2, 2)</code> → <code>base = 2</code>, <code>extra = 2</code>.
+- Sens : chaque image reçoit <strong>au moins 2</strong> variantes, et il en reste <strong>2</strong> à distribuer.</p>
+<p><strong>Ligne 3 — la liste.</strong>
+- <code>range(4)</code> produit <code>0, 1, 2, 3</code>.
+- <code>base + 1 if i &lt; extra else base</code> est une <strong>expression conditionnelle</strong> (un <code>if</code> sur une ligne) : « <code>base + 1</code> si <code>i &lt; extra</code>, sinon <code>base</code> ».</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th><code>i</code></th>
+<th><code>i &lt; 2</code> ?</th>
+<th>valeur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>oui</td>
+<td>3</td>
+</tr>
+<tr>
+<td>1</td>
+<td>oui</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td>non</td>
+<td>2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>non</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<p>→ <code>[3, 3, 2, 2]</code>, total 10 ✓.</p>
+<p>Version « boucle classique » de la ligne 3 :</p>
+<div class="hl"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_images</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">extra</span><span class="p">:</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">base</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">base</span><span class="p">)</span>
+<span class="k">return</span> <span class="n">result</span>
+</code></pre></div>
+
+<p><strong>Pourquoi répartir ?</strong> Prendre 6 variantes des premières images et 0 des autres ferait apparaître les mêmes feuilles 7 fois : le modèle risquerait de les apprendre par cœur (<strong>surapprentissage</strong>). Répartir donne à chaque feuille à peu près le même poids.</p>
+<p>Sur Apple_rust : <code>divmod(1092, 220)</code> = <code>(4, 212)</code> → 212 images × 5 variantes + 8 images × 4 = <strong>1092</strong> ✓.</p>
+<h3 id="augment_image--créer-les-variantes-dune-image"><code>augment_image()</code> : créer les variantes d'une image</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">augment_image</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">names</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">class_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="n">name_without_ext</span><span class="p">,</span> <span class="n">ext</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
+    <span class="n">selected</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">img</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">img</span> <span class="ow">in</span> <span class="n">Augmentation</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">}</span>
+    <span class="n">Augmentation</span><span class="o">.</span><span class="n">save_transformations</span><span class="p">(</span>
+        <span class="n">selected</span><span class="p">,</span> <span class="n">name_without_ext</span><span class="p">,</span> <span class="n">ext</span><span class="p">,</span> <span class="n">class_dir</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">class_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name_without_ext</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">name</span><span class="si">}{</span><span class="n">ext</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">selected</span><span class="p">]</span>
+</code></pre></div>
+
+<p>Exemple : <code>augment_image(".../Apple_rust/image (2).JPG", ["Flip", "Rotation"], "augmented_directory/Apple_rust")</code></p>
+<p><strong>Ligne 1.</strong> <code>basename</code> puis <code>splitext</code> → <code>name_without_ext = "image (2)"</code>, <code>ext = ".JPG"</code>.</p>
+<p><strong>Lignes 2-5 — une dict comprehension avec filtre.</strong>
+- <code>Augmentation.process(path)</code> renvoie un dictionnaire de 7 images : <code>{"Original": ..., "Mirror": ..., "Flip": ..., ...}</code>.
+- <code>.items()</code> → les paires <code>(nom, image)</code>.
+- <code>if name in names</code> → on ne garde que <code>"Flip"</code> et <code>"Rotation"</code>.
+- Résultat : <code>selected = {"Flip": &lt;image&gt;, "Rotation": &lt;image&gt;}</code>.</p>
+<p>Version « boucle classique » :</p>
+<div class="hl"><pre><span></span><code><span class="n">selected</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">img</span> <span class="ow">in</span> <span class="n">Augmentation</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+        <span class="n">selected</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">img</span>
+</code></pre></div>
+
+<p><strong>Lignes 6-7.</strong> On <strong>réutilise</strong> <code>save_transformations</code> d'<code>Augmentation.py</code>, qui crée le dossier si besoin et enregistre chaque image sous <code>"{nom}_{variante}{ext}"</code> :</p>
+<div class="hl"><pre><span></span><code>augmented_directory/Apple_rust/image (2)_Flip.JPG
+augmented_directory/Apple_rust/image (2)_Rotation.JPG
+</code></pre></div>
+
+<p><strong>Lignes 8-10.</strong> <code>save_transformations</code> ne renvoie rien, mais on a besoin des chemins. On les reconstruit <strong>avec exactement le même format</strong>. <code>for name in selected</code> parcourt les <strong>clés</strong> du dictionnaire.</p>
+<p><strong>Le suffixe compte</strong> : <code>_Flip</code> fait partie d'<code>AUGMENTATION_SUFFIXES</code>, donc <code>original_name()</code> saura retrouver <code>image (2)</code>.</p>
+<h3 id="balance_train--assembler-le-tout"><code>balance_train()</code> : assembler le tout</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">balance_train</span><span class="p">(</span>
+    <span class="n">train</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">],</span>
+    <span class="n">class_names</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+    <span class="n">output_dir</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]:</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">output_dir</span><span class="p">):</span>
+        <span class="n">shutil</span><span class="o">.</span><span class="n">rmtree</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
+</code></pre></div>
+
+<p><strong>Vider le dossier.</strong> <code>shutil.rmtree</code> supprime un dossier <strong>et tout son contenu</strong> (comme <code>rm -rf</code>). Sinon, les images d'une exécution précédente resteraient et partiraient dans le zip. C'est pour ça que <code>check_output_dir</code> passe avant.</p>
+<div class="hl"><pre><span></span><code>    <span class="n">paths_by_label</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">sample</span> <span class="ow">in</span> <span class="n">train</span><span class="p">:</span>
+        <span class="n">paths_by_label</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">sample</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sample</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+    <span class="n">target</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span> <span class="k">for</span> <span class="n">paths</span> <span class="ow">in</span> <span class="n">paths_by_label</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+</code></pre></div>
+
+<ul>
+<li>Regroupement par classe, comme dans <code>split_dataset</code>.</li>
+<li><code>.values()</code> → les listes de chemins ; <code>len(paths) for ...</code> → leurs tailles ; <code>max(...)</code> → la plus grande : <strong>1312</strong>. C'est la cible.</li>
+</ul>
+<div class="hl"><pre><span></span><code>    <span class="n">rng</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">new_samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</code></pre></div>
+
+<p>Un générateur de hasard reproductible, et une liste vide pour les images créées.</p>
+<div class="hl"><pre><span></span><code>    <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">paths</span> <span class="ow">in</span> <span class="n">paths_by_label</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">class_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">output_dir</span><span class="p">,</span> <span class="n">class_names</span><span class="p">[</span><span class="n">label</span><span class="p">])</span>
+        <span class="n">counts</span> <span class="o">=</span> <span class="n">variants_per_image</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">),</span> <span class="n">target</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">))</span>
+</code></pre></div>
+
+<p>Pour chaque classe :
+- <code>class_dir</code> : son dossier de sortie, ex. <code>augmented_directory/Apple_rust</code>.
+- <code>target - len(paths)</code> : le <strong>deficit</strong>.
+- <code>counts</code> : le plan, ex. <code>[5, 5, ..., 4, 4]</code>.</p>
+<div class="hl"><pre><span></span><code>        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">paths</span><span class="p">,</span> <span class="n">counts</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">count</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">names</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">VARIANTS</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
+            <span class="n">new_samples</span> <span class="o">+=</span> <span class="p">[</span>
+                <span class="n">Sample</span><span class="p">(</span><span class="n">new_path</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">new_path</span> <span class="ow">in</span> <span class="n">augment_image</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="n">class_dir</span><span class="p">)]</span>
+</code></pre></div>
+
+<ul>
+<li><code>zip(a, b)</code> avance dans deux listes <strong>en même temps</strong> : (1ʳᵉ image, 1ᵉʳ nombre), (2ᵉ image, 2ᵉ nombre)…</li>
+<li><code>continue</code> passe <strong>directement au tour suivant</strong>. Une image qui ne doit rien produire n'est même pas ouverte (toute la classe Apple_healthy est sautée).</li>
+<li><code>rng.sample(VARIANTS, 3)</code> tire <strong>3 variantes différentes</strong> au hasard, ex. <code>["Rotation", "Flip", "Contrast"]</code>. Jamais deux fois la même pour une image.</li>
+<li><code>variants_per_image</code> décide <strong>combien</strong>, <code>rng.sample</code> décide <strong>lesquelles</strong>.</li>
+<li>Chaque chemin créé devient un <code>Sample</code> avec le <strong>label de la classe d'origine</strong>.</li>
+</ul>
+<div class="hl"><pre><span></span><code>        <span class="n">reached</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">reached</span> <span class="o">&lt;</span> <span class="n">target</span><span class="p">:</span>
+            <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"class '</span><span class="si">{</span><span class="n">class_names</span><span class="p">[</span><span class="n">label</span><span class="p">]</span><span class="si">}</span><span class="s2">' only reaches </span><span class="si">{</span><span class="n">reached</span><span class="si">}</span><span class="s2"> "</span>
+                 <span class="sa">f</span><span class="s2">"training images out of </span><span class="si">{</span><span class="n">target</span><span class="si">}</span><span class="s2"> "</span>
+                 <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">VARIANTS</span><span class="p">)</span><span class="si">}</span><span class="s2"> variants max per image)."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">train</span> <span class="o">+</span> <span class="n">new_samples</span>
+</code></pre></div>
+
+<ul>
+<li><code>sum(counts)</code> additionne la liste : combien d'images ont été créées.</li>
+<li>Si une classe est trop petite pour atteindre la cible (plus de 7 fois plus petite que la plus grosse), on prévient au lieu d'échouer en silence. N'arrive pas avec notre dataset.</li>
+<li><code>liste1 + liste2</code> crée une <strong>nouvelle liste</strong> : les originales d'abord, puis les variantes. <code>train</code> n'est pas modifiée.</li>
+</ul>
+<h3 id="questions-fréquentes">Questions fréquentes</h3>
+<ul>
+<li><strong>Les 220 images de départ sont-elles déjà des variantes ?</strong> Non : dans <code>leaves/images/</code>, tous les fichiers s'appellent <code>image (N).JPG</code>, sans suffixe. Ce sont des photos originales.</li>
+<li><strong>Fait-on des variantes de variantes ?</strong> Non : la boucle parcourt <code>paths</code> (les originales). Les nouvelles images vont dans <code>new_samples</code> et ne repassent jamais dans la boucle.</li>
+<li><strong>Pourquoi ne pas lancer <code>Augmentation.py</code> avant <code>train</code> ?</strong> (1) Il augmenterait aussi les futures images de validation → fuite. (2) Il crée 6 variantes pour <strong>chaque</strong> image : le rapport 6 pour 1 entre classes reste le même, rien n'est équilibré. On réutilise quand même ses fonctions (<code>process</code>, <code>save_transformations</code>).</li>
+<li><strong>La validation est-elle augmentée ?</strong> Jamais. Elle ne contient que des originales, pour que la note mesure de vraies feuilles inconnues.</li>
+</ul>
+<hr />
+<h2 id="12-print_split_summary--le-tableau">12. <code>print_split_summary()</code> : le tableau</h2>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">print_split_summary</span><span class="p">(</span>
+    <span class="n">train</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">],</span>
+    <span class="n">val</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">],</span>
+    <span class="n">class_to_index</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">train_counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">label</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">train</span><span class="p">)</span>
+    <span class="n">val_counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">label</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">val</span><span class="p">)</span>
+    <span class="n">width</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">[</span><span class="o">*</span><span class="n">class_to_index</span><span class="p">,</span> <span class="s2">"Total"</span><span class="p">])</span>
+</code></pre></div>
+
+<ul>
+<li><code>Counter(...)</code> compte les occurrences : <code>Counter([0, 0, 1])</code> → <code>{0: 2, 1: 1}</code>. On obtient le nombre d'images par label.</li>
+<li><code>[*class_to_index, "Total"]</code> : la liste des noms de classe, plus <code>"Total"</code>.</li>
+<li><code>width</code> : la longueur du nom le plus long, pour aligner les colonnes.</li>
+</ul>
+<div class="hl"><pre><span></span><code>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">class_to_index</span><span class="p">)</span><span class="si">}</span><span class="s2"> classes, "</span>
+          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">train</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">val</span><span class="p">)</span><span class="si">}</span><span class="s2"> images:"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="s1">'Class'</span><span class="si">:</span><span class="s2">&lt;</span><span class="si">{</span><span class="n">width</span><span class="si">}}</span><span class="s2">  </span><span class="si">{</span><span class="s1">'Train'</span><span class="si">:</span><span class="s2">&gt;6</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="s1">'Val'</span><span class="si">:</span><span class="s2">&gt;6</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">class_to_index</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;</span><span class="si">{</span><span class="n">width</span><span class="si">}}</span><span class="s2">  </span><span class="si">{</span><span class="n">train_counts</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;6</span><span class="si">}</span><span class="s2">  "</span>
+              <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">val_counts</span><span class="p">[</span><span class="n">index</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;6</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="s1">'Total'</span><span class="si">:</span><span class="s2">&lt;</span><span class="si">{</span><span class="n">width</span><span class="si">}}</span><span class="s2">  </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">train</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;6</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">val</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;6</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Le <strong>formatage</strong> dans les f-strings, après le <code>:</code> :
+- <code>{name:&lt;15}</code> : aligné <strong>à gauche</strong> sur 15 caractères (complété par des espaces) ;
+- <code>{n:&gt;6}</code> : aligné <strong>à droite</strong> sur 6 caractères (les nombres s'alignent sur les unités) ;
+- <code>{name:&lt;{width}}</code> : la largeur elle-même vient d'une variable.</p>
+<div class="hl"><pre><span></span><code>8 classes, 11940 images:
+  Class             Train     Val
+  Apple_Black_rot    1312     124
+  ...
+  Total             10496    1444
+</code></pre></div>
+
+<hr />
+<h2 id="13-load_arrays--des-fichiers-aux-nombres">13. <code>load_arrays()</code> : des fichiers aux nombres</h2>
+<p>Un réseau de neurones ne lit pas des fichiers <code>.JPG</code> : il lit des <strong>tableaux de nombres</strong>.</p>
+<h3 id="les-deux-fonctions-de-preprocesspy-quon-utilise">Les deux fonctions de <code>preprocess.py</code> qu'on utilise</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_image</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+    <span class="n">img</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">imread</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">img</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Impossible de lire l'image : </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_BGR2RGB</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">preprocess</span><span class="p">(</span><span class="n">img_rgb</span><span class="p">):</span>
+    <span class="n">img</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">img_rgb</span><span class="p">,</span> <span class="n">IMG_SIZE</span><span class="p">,</span> <span class="n">interpolation</span><span class="o">=</span><span class="n">cv2</span><span class="o">.</span><span class="n">INTER_AREA</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">img</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="o">/</span> <span class="mf">255.0</span>
+</code></pre></div>
+
+<ul>
+<li><code>cv2.imread</code> lit l'image avec OpenCV. Elle renvoie <code>None</code> (au lieu d'une erreur) si le fichier est illisible, d'où le test.</li>
+<li>OpenCV range les couleurs en <strong>BGR</strong> (bleu, vert, rouge) ; on convertit en <strong>RGB</strong>, l'ordre standard.</li>
+<li>Une image est un tableau <code>(hauteur, largeur, 3)</code> : pour chaque pixel, 3 nombres de 0 à 255.</li>
+<li><code>cv2.resize</code> → 128 × 128. <code>INTER_AREA</code> est la meilleure méthode pour <strong>rétrécir</strong> une image.</li>
+<li><code>/ 255.0</code> → des nombres entre 0 et 1. Un réseau apprend mieux avec de petites valeurs.</li>
+<li><code>train</code> et <code>predict</code> utilisent <strong>les mêmes fonctions</strong> : le modèle voit les images exactement de la même façon dans les deux programmes.</li>
+</ul>
+<h3 id="load_arrays"><code>load_arrays()</code></h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load_arrays</span><span class="p">(</span><span class="n">samples</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sample</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+    <span class="n">width</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="n">IMG_SIZE</span>
+    <span class="n">images</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">samples</span><span class="p">),</span> <span class="n">height</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">sample</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">samples</span><span class="p">):</span>
+        <span class="n">images</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">preprocess</span><span class="p">(</span><span class="n">load_image</span><span class="p">(</span><span class="n">sample</span><span class="o">.</span><span class="n">path</span><span class="p">))</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">sample</span><span class="o">.</span><span class="n">label</span> <span class="k">for</span> <span class="n">sample</span> <span class="ow">in</span> <span class="n">samples</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">images</span><span class="p">,</span> <span class="n">labels</span>
+</code></pre></div>
+
+<p><strong><code>width, height = IMG_SIZE</code></strong> : <code>(128, 128)</code> déballé. OpenCV parle en (largeur, hauteur), NumPy range en (hauteur, largeur) : les nommer évite de les inverser.</p>
+<p><strong><code>np.empty(forme, dtype=...)</code></strong>
+- Réserve un tableau <strong>sans le remplir</strong> (on va tout écraser).
+- Forme <code>(10496, 128, 128, 3)</code> = 10496 images × 128 lignes × 128 colonnes × 3 couleurs.
+- <code>float32</code> : nombres à virgule sur 4 octets → 10496 × 128 × 128 × 3 × 4 ≈ <strong>2 Go</strong>.
+- <strong>Pourquoi réserver d'abord ?</strong> Mettre les images dans une liste puis appeler <code>np.stack(liste)</code> ferait coexister la liste <strong>et</strong> le tableau un instant : 4 Go au lieu de 2.</p>
+<p><strong>La boucle</strong>
+- <code>enumerate(samples)</code> donne <code>(0, sample0)</code>, <code>(1, sample1)</code>…
+- <code>load_image</code> → <code>preprocess</code> → un tableau <code>(128, 128, 3)</code> copié dans la case <code>i</code>.</p>
+<p><strong>Les labels</strong>
+- La list comprehension récupère le label de chaque <code>Sample</code> : <code>[0, 0, 1, ...]</code>.
+- <code>np.array(..., dtype=np.int64)</code> → un tableau d'entiers de forme <code>(10496,)</code>.
+- <strong>Point clé</strong> : <code>labels[i]</code> est la bonne réponse pour <code>images[i]</code>. Les deux tableaux sont alignés car construits dans le même ordre.</p>
+<p>Mesuré sur le vrai dataset : les 1444 images de validation se chargent en 0,5 s.</p>
+<hr />
+<h2 id="14-train_model-et-build_model--le-réseau-de-neurones">14. <code>train_model()</code> et <code>build_model()</code> : le réseau de neurones</h2>
+<h3 id="build_model--construire-le-réseau"><code>build_model()</code> : construire le réseau</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">build_model</span><span class="p">(</span><span class="n">n_classes</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"keras.Model"</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">keras</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">keras</span><span class="w"> </span><span class="kn">import</span> <span class="n">layers</span>
+
+    <span class="n">width</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="n">IMG_SIZE</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">keras</span><span class="o">.</span><span class="n">Sequential</span><span class="p">([</span>
+        <span class="n">keras</span><span class="o">.</span><span class="n">Input</span><span class="p">(</span><span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">height</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="mi">3</span><span class="p">)),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">Conv2D</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="s2">"same"</span><span class="p">,</span> <span class="n">activation</span><span class="o">=</span><span class="s2">"relu"</span><span class="p">),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">MaxPooling2D</span><span class="p">(),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">Conv2D</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="s2">"same"</span><span class="p">,</span> <span class="n">activation</span><span class="o">=</span><span class="s2">"relu"</span><span class="p">),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">MaxPooling2D</span><span class="p">(),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">Conv2D</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="s2">"same"</span><span class="p">,</span> <span class="n">activation</span><span class="o">=</span><span class="s2">"relu"</span><span class="p">),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">MaxPooling2D</span><span class="p">(),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">Conv2D</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="s2">"same"</span><span class="p">,</span> <span class="n">activation</span><span class="o">=</span><span class="s2">"relu"</span><span class="p">),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">MaxPooling2D</span><span class="p">(),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">Flatten</span><span class="p">(),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">Dropout</span><span class="p">(</span><span class="mf">0.5</span><span class="p">),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">Dense</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="n">activation</span><span class="o">=</span><span class="s2">"relu"</span><span class="p">),</span>
+        <span class="n">layers</span><span class="o">.</span><span class="n">Dense</span><span class="p">(</span><span class="n">n_classes</span><span class="p">,</span> <span class="n">activation</span><span class="o">=</span><span class="s2">"softmax"</span><span class="p">),</span>
+    <span class="p">])</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+        <span class="n">optimizer</span><span class="o">=</span><span class="s2">"adam"</span><span class="p">,</span>
+        <span class="n">loss</span><span class="o">=</span><span class="s2">"sparse_categorical_crossentropy"</span><span class="p">,</span>
+        <span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="s2">"accuracy"</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">model</span>
+</code></pre></div>
+
+<p><strong>L'annotation entre guillemets</strong> <code>-&gt; "keras.Model"</code> : <code>keras</code> n'est pas importé en haut du fichier. Les guillemets disent à Python de ne pas chercher ce nom tout de suite.</p>
+<p><strong><code>import keras</code> dans la fonction</strong> : TensorFlow n'est chargé que si on construit vraiment un modèle (voir <a href="#3-le-haut-du-fichier--imports-constantes-sample">chapitre 3</a>). Keras 3 fonctionne au-dessus de TensorFlow.</p>
+<p><strong><code>keras.Sequential([...])</code></strong> : une pile de couches. La sortie de chacune est l'entrée de la suivante.</p>
+<p><strong><code>keras.Input(shape=(128, 128, 3))</code></strong> : la forme d'<strong>une</strong> image.</p>
+<p><strong>Les 4 blocs « convolution + pooling » : repérer des motifs</strong>
+- <code>Conv2D(32, 3)</code> : 32 petits <strong>filtres</strong> de 3 × 3 pixels glissent sur l'image. Chacun apprend à repérer un motif (un bord, une tache brune, une nervure…). Résultat : 32 « cartes » qui disent où chaque motif apparaît.
+- <code>padding="same"</code> : on ajoute une bordure pour garder la même taille.
+- <code>activation="relu"</code> : les valeurs négatives deviennent 0. Sans cette fonction <strong>non linéaire</strong>, empiler des couches reviendrait à une seule opération simple.
+- <code>MaxPooling2D()</code> : chaque carré 2 × 2 est remplacé par sa valeur maximale → l'image est <strong>divisée par 2</strong> en largeur et en hauteur. On garde « le motif est là, dans ce coin » sans la position exacte au pixel près.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Bloc</th>
+<th>Filtres</th>
+<th>Taille après</th>
+<th>Ce qu'il détecte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>32</td>
+<td>64 × 64</td>
+<td>bords, couleurs</td>
+</tr>
+<tr>
+<td>2</td>
+<td>64</td>
+<td>32 × 32</td>
+<td>textures, petites taches</td>
+</tr>
+<tr>
+<td>3</td>
+<td>128</td>
+<td>16 × 16</td>
+<td>formes de lésions</td>
+</tr>
+<tr>
+<td>4</td>
+<td>128</td>
+<td>8 × 8</td>
+<td>motifs propres à chaque maladie</td>
+</tr>
+</tbody>
+</table></div>
+<p>L'image <strong>rétrécit</strong> pendant que le nombre de filtres <strong>augmente</strong> : on perd la précision spatiale, on gagne en « compréhension ».</p>
+<p><strong>La partie qui décide</strong>
+- <code>Flatten()</code> : aplatit le cube 8 × 8 × 128 en une liste de <strong>8192</strong> nombres.
+- <code>Dropout(0.5)</code> : pendant l'apprentissage, met <strong>au hasard la moitié des valeurs à zéro</strong>, différemment à chaque lot. Le réseau ne peut pas compter sur quelques valeurs précises : il doit trouver des indices redondants, ce qui limite le <strong>surapprentissage</strong> (apprendre par cœur au lieu de comprendre). Inactif pendant la prédiction.
+- <code>Dense(128, activation="relu")</code> : 128 neurones, chacun relié aux 8192 valeurs. C'est là que sont la plupart des <strong>paramètres</strong> (1 048 704 sur 1 290 568).
+- <code>Dense(n_classes, activation="softmax")</code> : <strong>un neurone par classe</strong>. <code>softmax</code> transforme les 8 valeurs en <strong>probabilités qui somment à 1</strong>, ex. <code>[0.01, 0.02, 0.91, ...]</code> = 91 % classe 2. La réponse est la case la plus haute.</p>
+<p><strong><code>model.compile(...)</code> : comment le modèle apprend</strong>
+- <code>loss="sparse_categorical_crossentropy"</code> : la <strong>perte</strong>, la mesure d'erreur à faire baisser. Elle punit fort une faible probabilité donnée à la bonne classe. Le préfixe <code>sparse_</code> accepte des labels entiers (<code>2</code>) au lieu de vecteurs <code>[0, 0, 1, 0, ...]</code>.
+- <code>optimizer="adam"</code> : l'algorithme qui ajuste les 1,29 million de paramètres pour faire baisser la perte. Le choix par défaut le plus fiable.
+- <code>metrics=["accuracy"]</code> : affiche la <strong>précision</strong> (% de bonnes réponses) pendant l'apprentissage.</p>
+<p>À la sortie de <code>build_model</code>, le réseau <strong>ne sait rien</strong> : ses paramètres sont aléatoires.</p>
+<h3 id="train_model--lentraîner"><code>train_model()</code> : l'entraîner</h3>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">train_model</span><span class="p">(</span>
+    <span class="n">images</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">labels</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">n_classes</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">epochs</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"keras.Model"</span><span class="p">:</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">keras</span>
+
+    <span class="n">keras</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">set_random_seed</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">build_model</span><span class="p">(</span><span class="n">n_classes</span><span class="p">)</span>
+    <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="n">epochs</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">model</span>
+</code></pre></div>
+
+<p><strong><code>keras.utils.set_random_seed(seed)</code></strong>
+- Fixe la graine de <strong>tous</strong> les hasards utilisés par l'entraînement (paramètres initiaux, mélange, dropout).
+- Même graine → mêmes conditions de départ → entraînement reproductible.
+- Placé <strong>avant</strong> <code>build_model</code>, car les paramètres initiaux sont tirés au moment de la construction.</p>
+<p><strong><code>model.fit(images, labels, epochs=epochs, shuffle=True)</code></strong> — l'apprentissage :
+1. Les images sont découpées en <strong>lots</strong> de 32 (valeur par défaut) : 10496 / 32 = 328 lots.
+2. Pour chaque lot : le réseau prédit → on calcule la perte (l'erreur) → <code>adam</code> ajuste un peu les paramètres pour réduire cette erreur.
+3. Une <strong>epoch</strong> = les 328 lots une fois. On recommence <code>epochs</code> fois (10 par défaut).
+- <code>shuffle=True</code> : les images sont <strong>mélangées</strong> à chaque epoch. Indispensable ici : la liste contient les originales <strong>puis</strong> les variantes, classe par classe. Sans mélange, des lots entiers ne contiendraient qu'une seule classe et le réseau oscillerait.
+- Keras affiche une barre de progression avec la perte et la précision <strong>sur le train</strong>.</p>
+<p><strong>Pourquoi la validation n'est pas passée à <code>fit</code> ?</strong> Le sujet demande de n'avoir <em>« aucune connaissance de la validation »</em> avant l'évaluation. On ne la regarde donc <strong>qu'une seule fois, à la fin</strong>, pour qu'elle reste un vrai examen et qu'on ne soit pas tenté de régler le modèle d'après elle.</p>
+<hr />
+<h2 id="15-evaluate_model--la-note-finale">15. <code>evaluate_model()</code> : la note finale</h2>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">evaluate_model</span><span class="p">(</span>
+    <span class="n">model</span><span class="p">:</span> <span class="s2">"keras.Model"</span><span class="p">,</span>
+    <span class="n">images</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">labels</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">accuracy</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">images</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Validation accuracy: </span><span class="si">{</span><span class="n">accuracy</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2"> on </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span><span class="si">}</span><span class="s2"> images"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">accuracy</span> <span class="o">&lt;</span> <span class="n">MIN_ACCURACY</span><span class="p">:</span>
+        <span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"accuracy is below </span><span class="si">{</span><span class="n">MIN_ACCURACY</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2">: "</span>
+             <span class="s2">"try more --epochs."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">accuracy</span>
+</code></pre></div>
+
+<ul>
+<li><code>model.evaluate(...)</code> fait prédire le modèle sur toutes les images de validation et compare aux bonnes réponses. Il renvoie <code>[perte, précision]</code>.</li>
+<li><code>_, accuracy = ...</code> : on déballe et on ignore la perte (<code>_</code>).</li>
+<li><code>verbose=0</code> : pas de barre de progression.</li>
+<li><code>{accuracy:.2%}</code> : formate en pourcentage avec 2 décimales : <code>0.9512</code> → <code>95.12%</code>.</li>
+<li><code>{MIN_ACCURACY:.0%}</code> : <code>0.9</code> → <code>90%</code>.</li>
+<li>Sous 90 %, un avertissement (sans arrêter le programme : on sauvegarde quand même, pour pouvoir analyser).</li>
+<li>La fonction renvoie aussi la précision, ce qui permet de la tester.</li>
+</ul>
+<hr />
+<h2 id="16-save_learnings--le-zip">16. <code>save_learnings()</code> : le zip</h2>
+<p>Le sujet veut un <code>.zip</code> qui contient les « learnings » <strong>et</strong> les images augmentées.</p>
+<div class="hl"><pre><span></span><code>leaffliction.zip
+├── model.keras          le réseau entraîné (structure + paramètres)
+├── classes.json         la liste des classes, dans l'ordre des labels
+├── validation.csv       la liste des images de validation (preuve)
+└── augmented_directory/
+    └── Apple_rust/image (2)_Flip.JPG ...   les images créées
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code>    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">tmp_dir</span><span class="p">:</span>
+        <span class="n">model</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tmp_dir</span><span class="p">,</span> <span class="n">MODEL_FILE</span><span class="p">))</span>
+        <span class="n">save_class_names</span><span class="p">(</span><span class="n">class_names</span><span class="p">,</span> <span class="n">tmp_dir</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><code>tempfile.TemporaryDirectory()</code> crée un <strong>dossier temporaire</strong> et le <strong>supprime automatiquement</strong> à la sortie du <code>with</code>. On y écrit le modèle et les classes juste le temps de les mettre dans le zip, sans laisser de fichiers qui traînent.</li>
+<li><code>model.save(...)</code> enregistre le réseau au format <code>.keras</code>.</li>
+<li><code>save_class_names</code> (de <code>preprocess.py</code>) écrit <code>classes.json</code> : <code>["Apple_Black_rot", "Apple_healthy", ...]</code>. <code>predict</code> en aura besoin pour transformer le numéro prédit en nom de maladie.</li>
+</ul>
+<div class="hl"><pre><span></span><code>        <span class="k">with</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZIP_DEFLATED</span><span class="p">)</span> <span class="k">as</span> <span class="n">archive</span><span class="p">:</span>
+            <span class="n">archive</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tmp_dir</span><span class="p">,</span> <span class="n">MODEL_FILE</span><span class="p">),</span> <span class="n">MODEL_FILE</span><span class="p">)</span>
+            <span class="n">archive</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">tmp_dir</span><span class="p">,</span> <span class="n">CLASSES_FILE</span><span class="p">),</span> <span class="n">CLASSES_FILE</span><span class="p">)</span>
+            <span class="n">archive</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">val_file</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">val_file</span><span class="p">))</span>
+</code></pre></div>
+
+<ul>
+<li><code>zipfile.ZipFile(nom, "w", ...)</code> crée le zip en écriture. <code>ZIP_DEFLATED</code> = compressé.</li>
+<li><code>archive.write(chemin_sur_disque, nom_dans_le_zip)</code> : le 2ᵉ argument est le nom <strong>à l'intérieur</strong> du zip. Sans lui, le zip contiendrait tout le chemin <code>/tmp/tmpabc123/model.keras</code>.</li>
+</ul>
+<div class="hl"><pre><span></span><code>            <span class="n">images_root</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span><span class="n">augmented_dir</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">root</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">files</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">augmented_dir</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">filename</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">files</span><span class="p">):</span>
+                    <span class="n">path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">filename</span><span class="p">)</span>
+                    <span class="n">rel_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">relpath</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">augmented_dir</span><span class="p">)</span>
+                    <span class="n">archive</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">images_root</span><span class="p">,</span> <span class="n">rel_path</span><span class="p">))</span>
+</code></pre></div>
+
+<ul>
+<li><code>os.path.normpath</code> nettoie le chemin (enlève un <code>/</code> final : <code>"aug/"</code> → <code>"aug"</code>), puis <code>basename</code> garde le dernier nom : <code>"augmented_directory"</code>.</li>
+<li><code>os.walk</code> parcourt toutes les images créées.</li>
+<li><code>os.path.relpath(path, augmented_dir)</code> : le chemin <strong>relatif</strong> au dossier, ex. <code>"Apple_rust/image (2)_Flip.JPG"</code>.</li>
+<li>Dans le zip : <code>augmented_directory/Apple_rust/image (2)_Flip.JPG</code>. L'arborescence par classe est conservée.</li>
+</ul>
+<hr />
+<h2 id="17-les-tests">17. Les tests</h2>
+<p>Lancer les tests :</p>
+<div class="hl"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w">            </span><span class="c1"># tous (49)</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-m<span class="w"> </span><span class="s2">"not slow"</span><span class="w">   </span><span class="c1"># sans TensorFlow ni PlantCV (rapide)</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/test_balance.py<span class="w"> </span>-v
+</code></pre></div>
+
+<blockquote>
+<p><code>uv run pytest</code> ne fonctionne plus sur cette machine : le venv a été créé quand le projet était dans <code>42.projects/</code>. Utiliser <code>python -m pytest</code> ou recréer le venv (<code>rm -rf .venv &amp;&amp; uv sync</code>).</p>
+</blockquote>
+<h3 id="teststest_balancepy"><a target="_blank" rel="noopener" href="https://github.com/wmonacho/Leaffliction/blob/feat-5-balance-augmentation/tests/test_balance.py"><code>tests/test_balance.py</code></a></h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Vérifie que…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_variants_per_image</code></td>
+<td><code>(4, 10)</code> → <code>[3, 3, 2, 2]</code>, <code>(2, 20)</code> → <code>[6, 6]</code>, etc.</td>
+</tr>
+<tr>
+<td><code>test_variants_per_image_is_even_and_capped</code></td>
+<td>le total est juste, l'écart max est 1, jamais plus de 6</td>
+</tr>
+<tr>
+<td><code>test_augment_image_writes_only_requested_variants</code></td>
+<td>seules les variantes demandées sont écrites, avec le bon nom</td>
+</tr>
+<tr>
+<td><code>test_balance_reaches_biggest_class</code></td>
+<td>toutes les classes atteignent la taille de la plus grosse</td>
+</tr>
+<tr>
+<td><code>test_balance_keeps_originals_and_writes_new_files</code></td>
+<td>les originales sont gardées, les nouvelles existent au bon endroit</td>
+</tr>
+<tr>
+<td><code>test_balance_variants_of_one_image_are_different</code></td>
+<td>pas deux fois la même variante pour une image</td>
+</tr>
+<tr>
+<td><code>test_balance_is_reproducible</code></td>
+<td>même graine → mêmes fichiers</td>
+</tr>
+<tr>
+<td><code>test_balance_clears_previous_run</code></td>
+<td>les fichiers d'une exécution précédente sont supprimés</td>
+</tr>
+<tr>
+<td><code>test_balance_warns_when_class_too_small</code></td>
+<td>avertissement si une classe ne peut pas atteindre la cible</td>
+</tr>
+<tr>
+<td><code>test_check_output_dir_*</code></td>
+<td>le garde-fou refuse les dossiers qui se chevauchent, accepte les autres</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="teststest_modelpy"><a target="_blank" rel="noopener" href="https://github.com/wmonacho/Leaffliction/blob/feat-5-balance-augmentation/tests/test_model.py"><code>tests/test_model.py</code></a></h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Vérifie que…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_load_arrays_*</code></td>
+<td>formes, types, valeurs entre 0 et 1, labels alignés, erreur si image illisible</td>
+</tr>
+<tr>
+<td><code>test_build_model_output</code></td>
+<td>la sortie a une probabilité par classe, qui somment à 1</td>
+</tr>
+<tr>
+<td><code>test_build_model_can_learn</code></td>
+<td>le réseau apprend un cas trivial (noir contre blanc) à 100 %</td>
+</tr>
+<tr>
+<td><code>test_train_and_evaluate</code></td>
+<td><code>train_model</code> + <code>evaluate_model</code> fonctionnent ensemble</td>
+</tr>
+<tr>
+<td><code>test_evaluate_warns_below_min_accuracy</code></td>
+<td>l'avertissement s'affiche sous le seuil</td>
+</tr>
+<tr>
+<td><code>test_save_learnings_zip_content</code></td>
+<td>le zip contient exactement les 4 éléments attendus</td>
+</tr>
+<tr>
+<td><code>test_main_end_to_end</code></td>
+<td><strong>tout le programme</strong> sur un mini-dataset produit un zip dont le modèle se recharge</td>
+</tr>
+</tbody>
+</table></div>
+<p>Les tests marqués <code>@pytest.mark.slow</code> chargent TensorFlow.</p>
+<p><strong>Quelques outils pytest utilisés :</strong>
+- <code>tmp_path</code> : un dossier temporaire neuf pour chaque test.
+- <code>monkeypatch.setattr(objet, "nom", valeur)</code> : remplace une valeur <strong>le temps d'un test</strong> (ex. <code>MIN_VAL_IMAGES = 1</code> pour un mini-dataset).
+- <code>capsys</code> : capture ce qui est affiché, pour vérifier les messages.
+- <code>@pytest.mark.parametrize</code> : lance le même test avec plusieurs jeux de valeurs.
+- <code>with pytest.raises(ValueError):</code> : vérifie qu'une erreur est bien levée.</p>
+<hr />
+<h2 id="18-glossaire-python">18. Glossaire Python</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Notion</th>
+<th>Exemple</th>
+<th>Sens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Annotation de type</td>
+<td><code>def f(x: int) -&gt; str:</code></td>
+<td>documente les types attendus ; non vérifié par Python</td>
+</tr>
+<tr>
+<td>f-string</td>
+<td><code>f"{n} images"</code></td>
+<td>remplace <code>{...}</code> par la valeur</td>
+</tr>
+<tr>
+<td>Formatage</td>
+<td><code>f"{x:.2%}"</code>, <code>f"{s:&lt;10}"</code></td>
+<td>pourcentage, alignement à gauche sur 10</td>
+</tr>
+<tr>
+<td>Déballage</td>
+<td><code>a, b = (1, 2)</code></td>
+<td>met chaque valeur dans sa variable</td>
+</tr>
+<tr>
+<td>Étoile</td>
+<td><code>(*liste, "x")</code></td>
+<td>déballe une liste dans une autre</td>
+</tr>
+<tr>
+<td>List comprehension</td>
+<td><code>[x * 2 for x in l if x &gt; 0]</code></td>
+<td>construit une liste en une ligne</td>
+</tr>
+<tr>
+<td>Dict comprehension</td>
+<td><code>{k: v for k, v in d.items()}</code></td>
+<td>construit un dictionnaire</td>
+</tr>
+<tr>
+<td>Set comprehension</td>
+<td><code>{x for x in l}</code></td>
+<td>construit un ensemble (sans doublons)</td>
+</tr>
+<tr>
+<td>Expression génératrice</td>
+<td><code>max(len(p) for p in l)</code></td>
+<td>comme une list comprehension, sans créer la liste</td>
+</tr>
+<tr>
+<td>Expression conditionnelle</td>
+<td><code>a if cond else b</code></td>
+<td>un <code>if</code> sur une ligne</td>
+</tr>
+<tr>
+<td>Slicing</td>
+<td><code>l[:3]</code>, <code>l[3:]</code>, <code>s[:-7]</code></td>
+<td>les 3 premiers, le reste, tout sauf les 7 derniers</td>
+</tr>
+<tr>
+<td><code>enumerate</code></td>
+<td><code>for i, x in enumerate(l)</code></td>
+<td>numéro + élément</td>
+</tr>
+<tr>
+<td><code>zip</code></td>
+<td><code>for a, b in zip(l1, l2)</code></td>
+<td>avance dans deux listes en même temps</td>
+</tr>
+<tr>
+<td><code>divmod</code></td>
+<td><code>divmod(10, 4)</code> → <code>(2, 2)</code></td>
+<td>quotient et reste</td>
+</tr>
+<tr>
+<td><code>dict.setdefault</code></td>
+<td><code>d.setdefault(k, []).append(x)</code></td>
+<td>crée la liste si besoin, puis ajoute</td>
+</tr>
+<tr>
+<td><code>with</code></td>
+<td><code>with open(f) as fh:</code></td>
+<td>ferme / nettoie automatiquement à la fin</td>
+</tr>
+<tr>
+<td><code>try</code> / <code>except</code></td>
+<td></td>
+<td>attrape une erreur pour la gérer</td>
+</tr>
+<tr>
+<td><code>raise</code></td>
+<td><code>raise ValueError("...")</code></td>
+<td>lève une erreur</td>
+</tr>
+<tr>
+<td><code>continue</code></td>
+<td></td>
+<td>passe au tour de boucle suivant</td>
+</tr>
+<tr>
+<td>Vérité des listes</td>
+<td><code>if liste:</code></td>
+<td>une liste vide est fausse, sinon vraie</td>
+</tr>
+<tr>
+<td><code>NamedTuple</code></td>
+<td><code>Sample(path, label)</code></td>
+<td>tuple aux champs nommés</td>
+</tr>
+<tr>
+<td><code>if __name__ == "__main__":</code></td>
+<td></td>
+<td>n'exécute <code>main()</code> que si le fichier est lancé directement</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="19-ce-quil-reste-à-faire">19. Ce qu'il reste à faire</h2>
+<ul>
+<li>[ ] <strong><code>predict.py</code></strong> : charger <code>leaffliction.zip</code>, prédire la maladie d'une image, <strong>afficher l'image originale et l'image transformée</strong> (masque de <code>Transformation.py</code>).</li>
+<li>[ ] <strong>Prouver les 90 %</strong> en soutenance : relire <code>validation.csv</code>, prédire chaque image, afficher la précision.</li>
+<li>[ ] <strong><code>signature.txt</code></strong> : <code>sha1sum leaffliction.zip &gt; signature.txt</code> après l'entraînement <strong>final</strong> (réentraîner change le hash).</li>
+<li>[ ] Ouvrir la pull request de <code>feat-5-balance-augmentation</code> vers <code>main</code>.</li>
+</ul>
+</div>
+</main>
+
+<footer class="band"><div class="wrap">Leaffliction, projet 42. Code source : <a target="_blank" rel="noopener" href="https://github.com/wmonacho/Leaffliction/blob/feat-5-balance-augmentation/code/train.py">code/train.py</a>.</div></footer>
+
+<script>
+{
+  const acc = [66.6, 86.0, 92.0, 93.9, 95.5, 96.2, 97.1, 96.8, 97.9, 98.1];
+  const lo = 50;
+  document.getElementById('bars').innerHTML = acc.map(a =>
+    `<div class="bar"><small>${Math.round(a)}</small><i style="height:${(a - lo) / (100 - lo) * 100}%"></i></div>`).join('');
+  document.getElementById('axis').innerHTML = acc.map((_, i) => `<span>${i + 1}</span>`).join('');
+
+  for (const box of document.querySelectorAll('.hl')) {
+    const b = document.createElement('button');
+    b.className = 'copy';
+    b.type = 'button';
+    b.textContent = 'Copier';
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(box.querySelector('pre').innerText);
+        b.textContent = 'Copié';
+      } catch (e) {
+        b.textContent = 'Impossible';
+      }
+      setTimeout(() => { b.textContent = 'Copier'; }, 1500);
+    });
+    box.appendChild(b);
+  }
+}
+</script>
+</body>
+</html>

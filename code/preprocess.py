@@ -5,6 +5,7 @@ import numpy as np
 
 IMG_SIZE = (128, 128)
 CLASSES_FILE = "classes.json"
+MODEL_FILE = "model.keras"
 
 
 def load_image(path):

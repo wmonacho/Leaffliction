@@ -5,12 +5,13 @@ import numpy as np
 
 IMG_SIZE = (128, 128)
 CLASSES_FILE = "classes.json"
+MODEL_FILE = "model.keras"
 
 
 def load_image(path):
     img = cv2.imread(path)
     if img is None:
-        raise ValueError(f"Impossible de lire l'image : {path}")
+        raise ValueError(f"cannot read image: {path}")
     return cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
 

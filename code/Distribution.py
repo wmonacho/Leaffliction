@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 
 def create_charts(dataset, root_name):
     if not dataset:
-        print("Erreur : Aucune donnée à afficher.")
+        print("Error: No data to display")
         return
 
     labels = list(dataset.keys())
@@ -14,13 +14,13 @@ def create_charts(dataset, root_name):
     colors = [cmap(i / len(labels)) for i in range(len(labels))]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 7))
-    fig.suptitle(f"Analyse du dataset : {root_name}", fontsize=16)
+    fig.suptitle(f"Dataset analysis: {root_name}", fontsize=16)
 
     # 2. Bar Chart
     ax1.bar(labels, values, color=colors, edgecolor='black', alpha=0.8)
-    ax1.set_title("Nombre d'images par catégorie")
-    ax1.set_xlabel("Dossier")
-    ax1.set_ylabel("Quantité")
+    ax1.set_title("Number of images per category")
+    ax1.set_xlabel("File")
+    ax1.set_ylabel("Quantity")
     ax1.tick_params(axis='x', rotation=45)
 
     # 3. Pie Chart
@@ -30,7 +30,7 @@ def create_charts(dataset, root_name):
         autopct='%1.1f%%',
         colors=colors
     )
-    ax2.set_title("Répartition en pourcentage")
+    ax2.set_title("Percentage distribution")
 
     plt.tight_layout()
     plt.show()
@@ -38,7 +38,7 @@ def create_charts(dataset, root_name):
 
 def main():
     if len(sys.argv) != 2:
-        print("Usage: un run python Distribution.py <directory_path>")
+        print("Usage: uv run python Distribution.py <directory_path>")
         return
 
     path_argument = sys.argv[1]

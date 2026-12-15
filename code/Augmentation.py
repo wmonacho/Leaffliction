@@ -79,11 +79,11 @@ def process_single_image(image_path, output_dir):
 
             display(results)
     except Exception as e:
-        print(f"Erreur lors du traitement de {image_path} : {e}")
+        print(f"Error processing {image_path} : {e}")
 
 
 def collect_images_by_dir(base_dir):
-    """Recense les chemins d'images groupés par sous-dossier."""
+    """Lists image paths grouped by subfolder."""
     dir_images = {}
     for root, _, files in os.walk(base_dir):
         imgs = [
@@ -96,7 +96,7 @@ def collect_images_by_dir(base_dir):
 
 
 def balance_folder(src_dir, images, target_count, base_dir, output_base):
-    """Sauvegarde les originales et génère le manque jusqu'à target_count."""
+    """Saves the originals and generates the shortage up to target_count."""
     rel_path = os.path.relpath(src_dir, base_dir)
     output_dir = os.path.join(output_base, rel_path)
     os.makedirs(output_dir, exist_ok=True)
@@ -118,17 +118,17 @@ def balance_folder(src_dir, images, target_count, base_dir, output_base):
                 out_name = f"{name}_{aug_name}_{i}{ext}"
                 aug_img.save(os.path.join(output_dir, out_name))
         except Exception as e:
-            print(f"Erreur sur {img_path} : {e}")
+            print(f"Error on {img_path} : {e}")
 
 
 def process_directory(directory, output_base):
     dir_images = collect_images_by_dir(directory)
     if not dir_images:
-        print("Aucune image trouvée.")
+        print("No image found")
         return
 
     max_count = max(len(imgs) for imgs in dir_images.values())
-    print(f"Cible d'équilibrage : {max_count} images par catégorie.")
+    print(f"Balancing target: {max_count} images per category.")
 
     for src_dir, images in dir_images.items():
         balance_folder(src_dir, images, max_count, directory, output_base)
@@ -146,7 +146,7 @@ def main():
     elif os.path.isdir(target):
         process_directory(target, DEFAULT_OUTPUT_DIR)
     else:
-        print(f"Erreur : '{target}' n'est ni un fichier ni un dossier valide.")
+        print(f"Error: '{target}' is neither a valid file nor a folder.")
 
 
 if __name__ == "__main__":

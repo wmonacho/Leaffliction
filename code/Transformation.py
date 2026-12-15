@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import plantcv.plantcv as pcv
 from skimage.morphology import remove_small_objects
 
-DEFAULT_OUTPUT_DIR = "leaves/transformed_directory"
+DEFAULT_OUTPUT_DIR = "transformed_directory"
 
 
 def analyze_step(img, mask):
@@ -188,12 +188,12 @@ def process_directory(dir, output_base):
                     ext,
                     output_dir)
             except Exception as e:
-                print(f"Erreur lors du traitement de {image_path} : {e}")
+                print(f"Error processing {image_path} : {e}")
 
 
 def main():
     if len(sys.argv) != 2:
-        print("Usage: python Transformation.py <image>")
+        print("Usage: uv run Transformation.py <image>")
         return
 
     t = sys.argv[1]
@@ -202,7 +202,7 @@ def main():
     elif os.path.isdir(t):
         process_directory(t, DEFAULT_OUTPUT_DIR)
     else:
-        print(f"Erreur : '{t}' n'est pas un fichier ou un dossier valide.")
+        print(f"Error: '{t}' is not a valid file or folder.")
         return
 
 

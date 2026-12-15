@@ -1,9 +1,11 @@
 import sys
 import os
+import random
 import matplotlib.pyplot as plt
 from PIL import ImageOps
 
-DEFAULT_OUTPUT_DIR = "leaves/augmented_directory"
+DEFAULT_OUTPUT_DIR = "augmented_directory"
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".JPG", ".JPEG", ".PNG"}
 
 
 def mirror(image):
@@ -29,7 +31,6 @@ def rotation(image):
 
 def projective(image):
     width, height = image.size
-    # Mettre un 'b' à 0.3 incline l'image sans la couper si on ajoute une marge
     coeffs = [1, 0.4, -width * 0.2, 0, 1, 0]
     return image.transform(
         (width, height),
@@ -38,95 +39,104 @@ def projective(image):
         ImageOps.Image.BICUBIC)
 
 
-def process(image_path):
-    original = ImageOps.Image.open(image_path)
-    transformations = {
-        "Original": original,
-        "Mirror": mirror(original),
-        "Flip": flip(original),
-        "Posterize": posterize(original),
-        "Contrast": contrast(original),
-        "Rotation": rotation(original),
-        "Projective": projective(original)
-    }
-    return transformations
+TRANSFORMS = {
+    "Mirror": mirror,
+    "Flip": flip,
+    "Posterize": posterize,
+    "Contrast": contrast,
+    "Rotation": rotation,
+    "Projective": projective
+}
 
 
-def display(transformations_list):
-    n_rows = len(transformations_list)
-    n_cols = len(transformations_list[0])
+def display(transformations):
+    n_cols = len(transformations)
+    fig, axes = plt.subplots(1, n_cols, figsize=(n_cols * 3, 3))
 
-    fig, axes = plt.subplots(n_rows, n_cols, figsize=(n_cols * 3, n_rows * 3))
-
-    for row, transformations in enumerate(transformations_list):
-        for col, (title, img) in enumerate(transformations.items()):
-            ax = axes[row][col] if n_rows > 1 else axes[col]
-            ax.imshow(img)
-            if row == 0:
-                ax.set_title(title, fontsize=10)
-            ax.axis('off')
+    for col, (title, img) in enumerate(transformations.items()):
+        axes[col].imshow(img)
+        axes[col].set_title(title, fontsize=10)
+        axes[col].axis('off')
 
     plt.tight_layout()
     plt.show()
 
 
-def save_transformations(transformations, name_without_ext, ext, output_dir):
-    os.makedirs(output_dir, exist_ok=True)
-    for suffix, transformed_img in transformations.items():
-        new_filename = f"{name_without_ext}_{suffix}{ext}"
-        transformed_img.save(os.path.join(output_dir, new_filename))
-
-
-def process_single_image(image, output_dir):
-    name = os.path.basename(image)
+def process_single_image(image_path, output_dir):
+    name = os.path.basename(image_path)
     name_without_ext, ext = os.path.splitext(name)
+    os.makedirs(output_dir, exist_ok=True)
+
     try:
-        transformations = process(image)
-        save_transformations(
-            transformations,
-            name_without_ext,
-            ext,
-            output_dir)
-        display([transformations])
+        with ImageOps.Image.open(image_path) as original:
+            results = {"Original": original.copy()}
+            for suffix, func in TRANSFORMS.items():
+                results[suffix] = func(original)
 
+            for suffix, img in results.items():
+                new_name = f"{name_without_ext}_{suffix}{ext}"
+                img.save(os.path.join(output_dir, new_name))
+
+            display(results)
     except Exception as e:
-        print(f"Erreur lors du traitement de {image} : {e}")
+        print(f"Erreur lors du traitement de {image_path} : {e}")
 
 
-def process_directory(dir, output_base):
-    image_extensions = {".jpg", ".jpeg", ".png", ".JPG", ".JPEG", ".PNG"}
-    preview_list = []
+def collect_images_by_dir(base_dir):
+    """Recense les chemins d'images groupés par sous-dossier."""
+    dir_images = {}
+    for root, _, files in os.walk(base_dir):
+        imgs = [
+            os.path.join(root, f) for f in files
+            if os.path.splitext(f)[1] in IMAGE_EXTENSIONS
+        ]
+        if imgs:
+            dir_images[root] = imgs
+    return dir_images
 
-    for root, _, files in os.walk(dir):
-        for filename in files:
-            name_without_ext, ext = os.path.splitext(filename)
-            if ext not in image_extensions:
-                continue
 
-            image_path = os.path.join(root, filename)
-            rel_path = os.path.relpath(root, dir)
-            output_dir = os.path.join(output_base, rel_path)
+def balance_folder(src_dir, images, target_count, base_dir, output_base):
+    """Sauvegarde les originales et génère le manque jusqu'à target_count."""
+    rel_path = os.path.relpath(src_dir, base_dir)
+    output_dir = os.path.join(output_base, rel_path)
+    os.makedirs(output_dir, exist_ok=True)
 
-            try:
-                transformations = process(image_path)
-                save_transformations(
-                    transformations,
-                    name_without_ext,
-                    ext,
-                    output_dir)
-                if len(preview_list) < 5:
-                    preview_list.append(transformations)
+    for img_path in images:
+        name, ext = os.path.splitext(os.path.basename(img_path))
+        with ImageOps.Image.open(img_path) as img:
+            img.save(os.path.join(output_dir, f"{name}_Original{ext}"))
 
-            except Exception as e:
-                print(f"Erreur lors du traitement de {image_path} : {e}")
+    needed = target_count - len(images)
+    for i in range(needed):
+        img_path = images[i % len(images)]
+        name, ext = os.path.splitext(os.path.basename(img_path))
+        aug_name, aug_func = random.choice(list(TRANSFORMS.items()))
 
-    if preview_list:
-        display(preview_list)
+        try:
+            with ImageOps.Image.open(img_path) as img:
+                aug_img = aug_func(img)
+                out_name = f"{name}_{aug_name}_{i}{ext}"
+                aug_img.save(os.path.join(output_dir, out_name))
+        except Exception as e:
+            print(f"Erreur sur {img_path} : {e}")
+
+
+def process_directory(directory, output_base):
+    dir_images = collect_images_by_dir(directory)
+    if not dir_images:
+        print("Aucune image trouvée.")
+        return
+
+    max_count = max(len(imgs) for imgs in dir_images.values())
+    print(f"Cible d'équilibrage : {max_count} images par catégorie.")
+
+    for src_dir, images in dir_images.items():
+        balance_folder(src_dir, images, max_count, directory, output_base)
 
 
 def main():
     if len(sys.argv) != 2:
-        print("Usage: un run python Augmentation.py <image>")
+        print("Usage: uv run python Augmentation.py <image_or_directory>")
         return
 
     target = sys.argv[1]

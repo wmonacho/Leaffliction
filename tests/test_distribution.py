@@ -34,7 +34,7 @@ def test_main_without_args_prints_usage(monkeypatch, capsys,
 
 def test_create_charts_empty_dataset(capsys):
     Distribution.create_charts({}, "vide")
-    assert "Erreur" in capsys.readouterr().out
+    assert "Error" in capsys.readouterr().out
 
 
 def test_create_charts_draws_bar_and_pie(monkeypatch):

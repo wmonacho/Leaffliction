@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import os
+import re
 import sys
 import csv
 import argparse
@@ -24,11 +25,10 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 MIN_CLASSES = 2
 MIN_VAL_IMAGES = 100
 MIN_ACCURACY = 0.90
-# Keys of Augmentation.process(), except "Original": the new images
-VARIANTS = (
-    "Mirror", "Flip", "Posterize", "Contrast", "Rotation", "Projective")
-# Suffixes added by Augmentation.process() to the original file name
-AUGMENTATION_SUFFIXES = tuple(f"_{name}" for name in ("Original", *VARIANTS))
+# Suffix added by Augmentation.balance_folder() to the original file name:
+# "_Original" for the copies, "_<Transform>_<i>" for the generated images
+AUGMENTATION_SUFFIX = re.compile(
+    r"_(?:Original|(?:%s)(?:_\d+)?)$" % "|".join(Augmentation.TRANSFORMS))
 
 
 class Sample(NamedTuple):
@@ -181,13 +181,10 @@ def split_dataset(
 def original_name(path: str) -> str:
     """Return the image name without extension or augmentation suffix.
 
-    "Apple_rust/image (1)_Mirror.JPG" -> "image (1)"
+    "Apple_rust/image (1)_Mirror_3.JPG" -> "image (1)"
     """
     name = os.path.splitext(os.path.basename(path))[0]
-    for suffix in AUGMENTATION_SUFFIXES:
-        if name.endswith(suffix):
-            return name[:-len(suffix)]
-    return name
+    return AUGMENTATION_SUFFIX.sub("", name)
 
 
 def check_no_leak(train: list[Sample], val: list[Sample]) -> None:
@@ -211,52 +208,20 @@ def check_val_size(val: list[Sample]) -> None:
             "or use a bigger dataset).")
 
 
-def variants_per_image(n_images: int, deficit: int) -> list[int]:
-    """Spread `deficit` new images over `n_images` originals.
-
-    The split is as even as possible, and no image gets more than
-    len(VARIANTS) variants (it only has that many).
-
-    variants_per_image(4, 10)  -> [3, 3, 2, 2]
-    variants_per_image(2, 20)  -> [6, 6]   (capped: only 12 possible)
-    variants_per_image(3, 0)   -> [0, 0, 0]
-    """
-    deficit = min(deficit, n_images * len(VARIANTS))
-    base, extra = divmod(deficit, n_images)
-    return [base + 1 if i < extra else base for i in range(n_images)]
-
-
-def augment_image(path: str, names: list[str], class_dir: str) -> list[str]:
-    """Write the variants `names` of the image `path` into class_dir.
-
-    Return the paths of the written files.
-    "Apple_rust/image (1).JPG", ["Flip"] -> ["<class_dir>/image (1)_Flip.JPG"]
-    """
-    name_without_ext, ext = os.path.splitext(os.path.basename(path))
-    selected = {
-        name: img
-        for name, img in Augmentation.process(path).items()
-        if name in names}
-    Augmentation.save_transformations(
-        selected, name_without_ext, ext, class_dir)
-    return [
-        os.path.join(class_dir, f"{name_without_ext}_{name}{ext}")
-        for name in selected]
-
-
 def balance_train(
     train: list[Sample],
     class_names: list[str],
     output_dir: str,
     seed: int
 ) -> list[Sample]:
-    """Add augmented images so that every class has as many training
-    images as the biggest one.
+    """Balance the training set with Augmentation.balance_folder().
 
+    Every class of output_dir/<class_name>/ gets as many images as the
+    biggest one: a copy of each original (<image>_Original) plus generated
+    images (<image>_<Transform>_<i>) for the missing ones.
     Only the training set is augmented, after the split: the validation
     set must contain original images only.
-    The generated images go to output_dir/<class_name>/.
-    Return the original samples plus the new ones.
+    Return the samples of output_dir: the new training set.
     """
     # Images of a previous run must not stay in the directory
     if os.path.exists(output_dir):
@@ -267,26 +232,17 @@ def balance_train(
         paths_by_label.setdefault(sample.label, []).append(sample.path)
     target = max(len(paths) for paths in paths_by_label.values())
 
-    # Local generator, so the global random state is left untouched
-    rng = random.Random(seed)
-    new_samples: list[Sample] = []
+    # balance_folder() picks its transformations with the global generator
+    random.seed(seed)
+    balanced: list[Sample] = []
     for label, paths in paths_by_label.items():
         class_dir = os.path.join(output_dir, class_names[label])
-        counts = variants_per_image(len(paths), target - len(paths))
-        for path, count in zip(paths, counts):
-            if count == 0:
-                continue
-            names = rng.sample(VARIANTS, count)
-            new_samples += [
-                Sample(new_path, label)
-                for new_path in augment_image(path, names, class_dir)]
-
-        reached = len(paths) + sum(counts)
-        if reached < target:
-            warn(f"class '{class_names[label]}' only reaches {reached} "
-                 f"training images out of {target} "
-                 f"({len(VARIANTS)} variants max per image).")
-    return train + new_samples
+        Augmentation.balance_folder(
+            class_dir, paths, target, output_dir, output_dir)
+        balanced += [
+            Sample(os.path.join(class_dir, filename), label)
+            for filename in sorted(os.listdir(class_dir))]
+    return balanced
 
 
 def check_output_dir(source: str, output_dir: str) -> None:

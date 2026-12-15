@@ -4,49 +4,20 @@ from pathlib import Path
 import pytest
 
 import train
-from train import VARIANTS, Sample
+from train import Sample
 
 
 # ---------------------------------------------------------------------------
-# variants_per_image
+# original_name
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("n_images, deficit, expected", [
-    (4, 10, [3, 3, 2, 2]),
-    (3, 0, [0, 0, 0]),
-    (5, 2, [1, 1, 0, 0, 0]),
-    (2, 20, [6, 6]),
+@pytest.mark.parametrize("path", [
+    "Apple_rust/image (1).JPG",
+    "Apple_rust/image (1)_Original.JPG",
+    "Apple_rust/image (1)_Mirror_3.JPG",
+    "Apple_rust/image (1)_Projective_120.JPG",
 ])
-def test_variants_per_image(
-    n_images: int, deficit: int, expected: list[int]
-) -> None:
-    assert train.variants_per_image(n_images, deficit) == expected
-
-
-@pytest.mark.parametrize("n_images, deficit", [(7, 23), (275, 1365), (1, 6)])
-def test_variants_per_image_is_even_and_capped(
-    n_images: int, deficit: int
-) -> None:
-    counts = train.variants_per_image(n_images, deficit)
-    assert len(counts) == n_images
-    assert sum(counts) == min(deficit, n_images * len(VARIANTS))
-    assert max(counts) - min(counts) <= 1
-    assert max(counts) <= len(VARIANTS)
-
-
-# ---------------------------------------------------------------------------
-# augment_image
-# ---------------------------------------------------------------------------
-def test_augment_image_writes_only_requested_variants(
-    leaf_path: Path, tmp_path: Path
-) -> None:
-    out = tmp_path / "out"
-    paths = train.augment_image(str(leaf_path), ["Flip", "Rotation"], str(out))
-
-    assert sorted(Path(p).name for p in paths) == [
-        "leaf_Flip.JPG", "leaf_Rotation.JPG"]
-    assert sorted(f.name for f in out.iterdir()) == [
-        "leaf_Flip.JPG", "leaf_Rotation.JPG"]
-    assert all(train.original_name(p) == "leaf" for p in paths)
+def test_original_name_strips_augmentation_suffix(path: str) -> None:
+    assert train.original_name(path) == "image (1)"
 
 
 # ---------------------------------------------------------------------------
@@ -73,24 +44,26 @@ def test_balance_reaches_biggest_class(
     assert set(counts.values()) == {3}
 
 
-def test_balance_keeps_originals_and_writes_new_files(
+def test_balance_writes_every_image_in_output_dir(
     train_set: tuple[list[Sample], list[str]], tmp_path: Path
 ) -> None:
     samples, class_names = train_set
     out = tmp_path / "aug"
     balanced = train.balance_train(samples, class_names, str(out), seed=42)
 
-    assert balanced[:len(samples)] == samples
-    new = balanced[len(samples):]
-    assert len(new) == 1 + 2  # Apple_rust needs 1, Grape_Esca needs 2
-    for sample in new:
+    assert len(balanced) == 3 * 3
+    for sample in balanced:
         path = Path(sample.path)
         assert path.is_file()
         assert path.parent == out / class_names[sample.label]
-        assert path.stem.endswith(train.AUGMENTATION_SUFFIXES)
+    # Every original is kept, as a copy
+    originals = {(s.label, train.original_name(s.path)) for s in samples}
+    copies = {(s.label, train.original_name(s.path)) for s in balanced
+              if s.path.endswith("_Original.JPG")}
+    assert copies == originals
 
 
-def test_balance_variants_of_one_image_are_different(
+def test_balance_generated_names_are_unique(
     train_set: tuple[list[Sample], list[str]], tmp_path: Path
 ) -> None:
     samples, class_names = train_set
@@ -98,9 +71,8 @@ def test_balance_variants_of_one_image_are_different(
         samples, class_names, str(tmp_path / "aug"), seed=42)
 
     esca = class_names.index("Grape_Esca")
-    names = [Path(s.path).name for s in balanced[len(samples):]
-             if s.label == esca]
-    assert len(names) == len(set(names)) == 2
+    names = [Path(s.path).name for s in balanced if s.label == esca]
+    assert len(names) == len(set(names)) == 3
 
 
 def test_balance_is_reproducible(
@@ -125,9 +97,7 @@ def test_balance_clears_previous_run(
     assert not stale.exists()
 
 
-def test_balance_warns_when_class_too_small(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_balance_reaches_target_with_a_single_image(tmp_path: Path) -> None:
     from conftest import make_leaf_image
 
     paths = []
@@ -144,9 +114,7 @@ def test_balance_warns_when_class_too_small(
     balanced = train.balance_train(
         paths, ["big", "small"], str(tmp_path / "aug"), seed=0)
 
-    # 1 original + 6 variants max: 7 < 8
-    assert Counter(s.label for s in balanced)[1] == 7
-    assert "small" in capsys.readouterr().err
+    assert Counter(s.label for s in balanced) == {0: 8, 1: 8}
 
 
 # ---------------------------------------------------------------------------
